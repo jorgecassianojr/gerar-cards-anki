@@ -4,10 +4,10 @@
 // entrada pode virar atributo nem tag fora da lista. Sem DOM (roda no worker).
 
 // Tags aceitas, sempre sem atributos.
-const TAGS_PERMITIDAS = ["b", "i", "u", "p", "ul", "ol", "li", "blockquote", "table", "thead", "tbody", "tr", "th", "td", "sub", "sup"];
+export const TAGS_PERMITIDAS = ["b", "i", "u", "p", "ul", "ol", "li", "blockquote", "table", "thead", "tbody", "tr", "th", "td", "sub", "sup"];
 
 // Marcas próprias do prompt, trocadas por HTML fixo.
-const MARCAS = {
+export const MARCAS = {
   errado: ['<span style="color: rgb(231, 76, 60);"><b><strike>', "</strike></b></span>"],
   certo: ['<span style="color: rgb(52, 152, 219);"><b>', "</b></span>"],
 };
