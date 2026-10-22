@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { extrairHtml } from "./lib/extrair-html.js";
 import { extrairMarkdown } from "./lib/extrair-md.js";
-import { planejarLotes, motivoPulo, nomeLote, numerosDeLotes, temCards, lotesPendentes } from "./lib/lotes.js";
+import { motivoPulo, numerosDeLotes, lotesPendentes } from "./lib/lotes.js";
+import { gravarLotes } from "./lib/lotes-disco.js";
 
 function lerJson(arquivo) {
   try {
@@ -42,26 +43,6 @@ function lerQuestoes(arquivo) {
   if (ext !== ".html" && ext !== ".md") falhar("extensão não suportada: use .html, .md ou .pdf");
   const texto = readFileSync(arquivo, "utf8");
   return ext === ".html" ? extrairHtml(texto) : extrairMarkdown(texto);
-}
-
-function lerLotesComCards(dirLotes) {
-  return numerosDeLotes(dirLotes)
-    .filter((n) => temCards(dirLotes, n))
-    .map((n) => {
-      const lote = lerJson(path.join(dirLotes, `${nomeLote(n)}.json`));
-      return { numero: n, ids: lote.questoes.map((q) => q.id) };
-    });
-}
-
-function gravarLotes(dirLotes, elegiveis) {
-  mkdirSync(dirLotes, { recursive: true });
-  const mantidos = lerLotesComCards(dirLotes);
-  for (const n of numerosDeLotes(dirLotes)) {
-    if (!temCards(dirLotes, n)) rmSync(path.join(dirLotes, `${nomeLote(n)}.json`));
-  }
-  for (const lote of planejarLotes({ elegiveis, lotesComCards: mantidos })) {
-    writeFileSync(path.join(dirLotes, `${nomeLote(lote.numero)}.json`), JSON.stringify(lote, null, 2));
-  }
 }
 
 function resumo(questoes, dirLotes) {
