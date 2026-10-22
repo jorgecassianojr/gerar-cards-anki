@@ -1,6 +1,6 @@
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -283,8 +283,12 @@ test("pergunta duplicada no caderno, entre lotes, na segunda ocorrência", () =>
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+const criados = [];
+after(() => criados.forEach((d) => rmSync(d, { recursive: true, force: true })));
+
 function rodarCli(cards) {
   const base = mkdtempSync(path.join(tmpdir(), "validar-"));
+  criados.push(base);
   const dirLotes = path.join(base, "trabalho", "x", "lotes");
   mkdirSync(dirLotes, { recursive: true });
   mkdirSync(path.join(base, "config"));

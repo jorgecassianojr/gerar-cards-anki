@@ -65,3 +65,12 @@ test("planejarLotes: lote mantido no meio não confunde a numeração", () => {
   const novos = planejarLotes({ elegiveis: qsIds(1, 10), lotesComCards: [{ numero: 4, ids: ids(1, 8) }] });
   assert.deepEqual(novos.map((l) => l.numero), [5]);
 });
+
+test("planejarLotes: chave por número quando id é null não dá cobertura a outras questões sem id", () => {
+  const novos = planejarLotes({
+    elegiveis: [{ id: null, numero: 1 }, { id: null, numero: 3 }, { id: null, numero: 4 }],
+    lotesComCards: [{ numero: 1, ids: ["n:1"] }],
+  });
+  assert.deepEqual(novos.map((l) => l.numero), [2]);
+  assert.deepEqual(novos[0].questoes.map((q) => q.numero), [3, 4]);
+});

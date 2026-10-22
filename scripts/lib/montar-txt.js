@@ -68,6 +68,7 @@ export function montarTxt({ questoes, cards, lotes, baralhos, nome = "caderno", 
       const dados = cardsPorChave.get(chave(entrada));
       if (!dados) continue;
       const questao = porChave.get(chave(entrada)) ?? entrada;
+      if (questao.jaNoAnki === true) continue;
       const baralho = baralhoFixo || escolherBaralho(questao.disciplina, dados.baralho, baralhos);
       const etiqueta = etiquetaAssunto(questao.disciplina, questao.assunto);
       geradas.push(questao);

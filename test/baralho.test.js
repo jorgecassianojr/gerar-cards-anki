@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { escolherBaralho } from "../scripts/lib/baralho.js";
 
-const B = JSON.parse(readFileSync("config/baralhos.json", "utf8")).baralhos;
+const B = JSON.parse(readFileSync(fileURLToPath(new URL("./fixtures/baralhos.json", import.meta.url)), "utf8")).baralhos;
 
 test("regra 1: nome igual à disciplina, sem acento", () => assert.equal(escolherBaralho("direito tributario", null, B), "Direito Tributário"));
 test("regra 2: prefixo antes de ' - '", () => assert.equal(escolherBaralho("TI - Redes de Computadores", null, B), "TI"));

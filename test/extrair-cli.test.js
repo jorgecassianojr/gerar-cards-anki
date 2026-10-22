@@ -112,5 +112,23 @@ test("--so-lotes sem valor ou com JSON inválido sai com código 2 sem stack tra
   const r2 = spawnSync(process.execPath, [script, "--so-lotes", "ruim.json"], { cwd, encoding: "utf8" });
   assert.equal(r2.status, 2);
   assert.match(r2.stderr, /JSON inválido/);
-  assert.doesNotMatch(r2.stderr, /at .*.js:d+/);
+  assert.doesNotMatch(r2.stderr, /at .*\.js:\d+/);
+});
+
+test("html que não é caderno de extensão sai com 2 e mensagem clara, sem stack trace", () => {
+  const cwd = novoCwd();
+  writeFileSync(path.join(cwd, "outro.html"), "<html><body>oi</body></html>");
+  const r = spawnSync(process.execPath, [script, "outro.html"], { cwd, encoding: "utf8" });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /formato não reconhecido/);
+  assert.doesNotMatch(r.stderr, /at .*\.js:\d+/);
+});
+
+test("--so-lotes com JSON que não é lista sai com 2 e mensagem clara", () => {
+  const cwd = novoCwd();
+  writeFileSync(path.join(cwd, "obj.json"), "{}");
+  const r = spawnSync(process.execPath, [script, "--so-lotes", "obj.json"], { cwd, encoding: "utf8" });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /questoes\.json inválido: esperava uma lista/);
+  assert.doesNotMatch(r.stderr, /at .*\.js:\d+/);
 });

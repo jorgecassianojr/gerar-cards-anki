@@ -6,7 +6,7 @@ Os cards entram direto no Anki dele, sem revisão, e voltam por meses na repeti�
 
 # A mensagem
 
-Você recebe, na própria mensagem, o JSON de um lote (`trabalho/<caderno>/lotes/lote-NN.json`), com o número do lote e as questões, já resolvidas, na ordem do caderno:
+Você recebe, na mensagem, o caminho de um arquivo com o JSON de um lote (`trabalho/<caderno>/lotes/lote-NN.json`); leia-o com a ferramenta de leitura de arquivos. As regras abaixo chamam esse arquivo de "o lote". Ele traz o número do lote e as questões, já resolvidas, na ordem do caderno:
 
 ```json
 {"numero": 3, "questoes": [ {"id": "3989935", "numero": 17, "link": "https://www.tecconcursos.com.br/questoes/3989935", "disciplina": "TI - Redes de Computadores", "assunto": "Topologias de Redes", "tipo": "multipla", "enunciado": "…", "alternativas": [{"letra": "B", "texto": "…", "correta": true}, {"letra": "E", "texto": "…", "correta": false}], "gabarito": "B", "armadilha": "E", "comentario": "…", "imagensOmitidas": 0, "avisos": []}, … ]}

@@ -42,7 +42,11 @@ function lerQuestoes(arquivo) {
   }
   if (ext !== ".html" && ext !== ".md") falhar("extensão não suportada: use .html, .md ou .pdf");
   const texto = readFileSync(arquivo, "utf8");
-  return ext === ".html" ? extrairHtml(texto) : extrairMarkdown(texto);
+  try {
+    return ext === ".html" ? extrairHtml(texto) : extrairMarkdown(texto);
+  } catch (erro) {
+    return falhar(erro.message);
+  }
 }
 
 function resumo(questoes, dirLotes) {
@@ -59,6 +63,7 @@ let dirBase;
 if (soLotes) {
   if (!existsSync(soLotes)) falhar(`arquivo não encontrado: ${soLotes}`);
   questoes = lerJson(soLotes);
+  if (!Array.isArray(questoes)) falhar("questoes.json inválido: esperava uma lista");
   dirBase = path.dirname(soLotes);
 } else {
   questoes = lerQuestoes(arquivo);

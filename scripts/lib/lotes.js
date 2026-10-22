@@ -3,6 +3,8 @@ import path from "node:path";
 
 export const TAMANHO_LOTE = 8;
 
+export const chaveQuestao = (q) => q.id ?? `n:${q.numero}`;
+
 export const motivoPulo = (q) => {
   if ((q.avisos ?? []).includes("sem gabarito")) return "sem gabarito";
   if (q.jaNoAnki === true) return "já no Anki";
@@ -22,7 +24,7 @@ export function montarLotes(questoes, tamanho = TAMANHO_LOTE) {
 export function planejarLotes({ elegiveis, lotesComCards, tamanho = TAMANHO_LOTE }) {
   const cobertas = new Set(lotesComCards.flatMap((l) => l.ids));
   const base = Math.max(0, ...lotesComCards.map((l) => l.numero));
-  const novas = elegiveis.filter((q) => !cobertas.has(q.id));
+  const novas = elegiveis.filter((q) => !cobertas.has(chaveQuestao(q)));
   return montarLotes(novas, tamanho).map((l) => ({ ...l, numero: base + l.numero }));
 }
 

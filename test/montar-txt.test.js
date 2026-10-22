@@ -1,6 +1,6 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+import { test, after } from "node:test";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -11,6 +11,9 @@ import { CABECALHO_ANKI, lerTxtAnki } from "../scripts/lib/csv-anki.js";
 import { motivoPulo } from "../scripts/lib/lotes.js";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
+const CONFIG_FIXA = path.join(aqui, "fixtures");
+const criados = [];
+after(() => criados.forEach((d) => rmSync(d, { recursive: true, force: true })));
 const script = path.join(aqui, "..", "scripts", "montar.js");
 const BARALHOS = ["TI", "Direito Administrativo"];
 const SPAN_ERRADO = '<span style="color: rgb(231, 76, 60);"><b><strike>x</strike></b></span>';
@@ -90,6 +93,7 @@ test("jaNoAnki e imagem omitida entram nos totais", () => {
 
 function novoTrabalho(cardsJson) {
   const cwd = mkdtempSync(path.join(tmpdir(), "montar-"));
+  criados.push(cwd);
   const lotesDir = path.join(cwd, "trabalho", "c1", "lotes");
   mkdirSync(lotesDir, { recursive: true });
   writeFileSync(path.join(cwd, "trabalho", "c1", "questoes.json"), JSON.stringify(todas));
@@ -98,7 +102,7 @@ function novoTrabalho(cardsJson) {
   return cwd;
 }
 const rodar = (cwd, ...args) => spawnSync(process.execPath, [script, ...args], {
-  cwd, encoding: "utf8", env: { ...process.env, ANKI_CONFIG_DIR: undefined },
+  cwd, encoding: "utf8", env: { ...process.env, ANKI_CONFIG_DIR: CONFIG_FIXA },
 });
 
 test("CLI: cards válidos geram TXT e relatório", () => {
@@ -121,6 +125,7 @@ test("CLI: cards inválidos saem com 1 sem gravar", () => {
 
 test("CLI: diretório ausente sai com 2", () => {
   const cwd = mkdtempSync(path.join(tmpdir(), "montar-"));
+  criados.push(cwd);
   assert.equal(rodar(cwd, "trabalho/nada").status, 2);
 });
 
@@ -153,4 +158,17 @@ test("CLI: --baralho sem valor sai com 2 e uso", () => {
     assert.equal(r.status, 2);
     assert.match(r.stderr, /uso:/);
   }
+});
+
+test("questão marcada jaNoAnki depois dos cards não gera card nem conta como gerada", () => {
+  const marcadas = todas.map((q) => (q.id === "1002" ? { ...q, jaNoAnki: true } : q));
+  const { txt, totais, relatorio } = montarTxt({ questoes: marcadas, cards, lotes, baralhos: BARALHOS });
+  const linhas = lerTxtAnki(txt);
+  assert.equal(linhas.length, (elegiveis.length - 1) * 2);
+  const n = todas.find((q) => q.id === "1002").numero;
+  assert.ok(!linhas.some((l) => l[0].includes(`Afirmação ${n}.`) || l[0].includes(`Pergunta ${n}?`)));
+  assert.equal(totais.cards, linhas.length);
+  assert.equal(totais.questoes, elegiveis.length - 1);
+  assert.deepEqual(totais.puladas.jaNoAnki, ["1002"]);
+  assert.match(relatorio, /Questões geradas: 5/);
 });

@@ -1,13 +1,13 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { planejarLotes, nomeLote, numerosDeLotes, temCards } from "./lotes.js";
+import { chaveQuestao, planejarLotes, nomeLote, numerosDeLotes, temCards } from "./lotes.js";
 
 export function lerLotesComCards(dirLotes) {
   return numerosDeLotes(dirLotes)
     .filter((n) => temCards(dirLotes, n))
     .map((n) => {
       const lote = JSON.parse(readFileSync(path.join(dirLotes, `${nomeLote(n)}.json`), "utf8"));
-      return { numero: n, ids: lote.questoes.map((q) => q.id) };
+      return { numero: n, ids: lote.questoes.map(chaveQuestao) };
     });
 }
 

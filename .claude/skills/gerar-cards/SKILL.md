@@ -29,15 +29,23 @@ Diga ao aluno, sem esperar resposta, o resumo que o `extrair` imprimiu (`N quest
 
 ## 4. Gerar os cards, um subagente por lote
 
-Lote pendente = `trabalho/<nome>/lotes/lote-NN.json` sem o `lote-NN.cards.json` ao lado. Leia uma vez o texto integral de `prompt/regras-cards.md`, `config/obsidian.json` e `config/baralhos.json`.
+Lote pendente = `trabalho/<nome>/lotes/lote-NN.json` sem o `lote-NN.cards.json` ao lado.
 
-Para cada lote pendente, dispare um subagente com a ferramenta Agent: `subagent_type: general-purpose`, **sem** `model` e **sem** `effort` (ele herda os da sessão). O prompt dele é, nesta ordem, o texto integral de:
+Para cada lote pendente, dispare um subagente com a ferramenta Agent: `subagent_type: general-purpose`, **sem** `model` e **sem** `effort` (ele herda os da sessão). Não cole os textos no prompt: o subagente lê os arquivos ele mesmo. O prompt dele é este, com `<nome>` e `NN` já preenchidos:
 
-1. `prompt/regras-cards.md`;
-2. `config/obsidian.json`;
-3. `config/baralhos.json`;
-4. `trabalho/<nome>/lotes/lote-NN.json`;
-5. a frase final: `Escreva o resultado em trabalho/<nome>/lotes/lote-NN.cards.json e nada mais. Não altere nenhum outro arquivo. Não escreva no cofre do Obsidian. Trabalhe a partir do diretório C:\Claude-Code\gerar-cards-anki.` (com `<nome>` e `NN` já preenchidos).
+```
+Você vai escrever cards do Anki para um aluno de concursos, a partir de um lote de questões. Trabalhe a partir do diretório C:\Claude-Code\gerar-cards-anki.
+
+Antes de qualquer coisa, leia integralmente, nesta ordem, com a ferramenta de leitura de arquivos:
+1. C:\Claude-Code\gerar-cards-anki\prompt\regras-cards.md (as regras de escrita dos cards);
+2. C:\Claude-Code\gerar-cards-anki\config\obsidian.json (onde ficam as notas de apoio do aluno, somente leitura);
+3. C:\Claude-Code\gerar-cards-anki\config\baralhos.json (a lista de baralhos existentes);
+4. C:\Claude-Code\gerar-cards-anki\trabalho\<nome>\lotes\lote-NN.json (o lote de questões).
+O JSON do lote é o conteúdo do item 4; onde as regras dizem que o lote vem na mensagem, considere esse arquivo.
+
+Escreva o resultado em trabalho/<nome>/lotes/lote-NN.cards.json e nada mais. Não altere nenhum outro arquivo. Não escreva no cofre do Obsidian.
+Depois de escrever o arquivo, rode node scripts/validar.js trabalho/<nome> a partir da raiz do projeto; se houver problemas que sejam do seu lote, corrija o seu arquivo e rode de novo até sair ok. Sua resposta final é uma única linha: o caminho do arquivo e quantas questões e cards ele tem.
+```
 
 Mantenha no máximo 4 subagentes rodando ao mesmo tempo: dispare 4 juntos, e cada vez que um terminar, dispare o próximo lote. Anote o id (ou nome) de cada subagente, ligado ao seu lote, para o passo 5. Espere todos terminarem; a mensagem final de cada um é uma linha (caminho e contagens).
 
@@ -55,7 +63,7 @@ Mantenha no máximo 4 subagentes rodando ao mesmo tempo: dispare 4 juntos, e cad
    - No Anki: Arquivo > Importar, escolha o `.txt`.
    - Confira o tipo de nota (`Card Certo/Errado`), o separador (TAB) e se "Permitir HTML nos campos" está marcado.
    - Em "Duplicatas", escolha ignorar. Baralho e etiqueta já vêm no arquivo.
-   - Para testar o visual antes: `node scripts/montar.js trabalho/<nome> --baralho "Teste"` (depois o aluno apaga as notas de teste e reimporta o arquivo normal).
+   - Para testar o visual antes: `node scripts/montar.js trabalho/<nome> --baralho "Teste"` (depois o aluno apaga as notas de teste, você roda de novo `node scripts/montar.js trabalho/<nome>` sem `--baralho` para regravar o arquivo normal e ele importa esse arquivo).
 3. Se o arquivo era PDF, recomende exportar HTML ou MD da próxima vez.
 
 ## Modo `--amostra`
