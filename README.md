@@ -69,3 +69,7 @@ Nada muda: `ja-no-anki.js` avisa `Anki fechado: seguindo sem verificar duplicata
 ## Testes
 
 `npm test` (usa `node --test`, sem dependências).
+
+## Para quem vai mexer no projeto
+
+Veja `docs/DOCUMENTACAO.md`: arquitetura, contratos, decisões, pendências e ideias de melhoria.

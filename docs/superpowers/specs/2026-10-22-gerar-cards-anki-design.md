@@ -1,5 +1,7 @@
 # Gerar cards do Anki em lote a partir de cadernos do TEC — desenho
 
+> Documento histórico (2026-10-22). O estado atual, as decisões que mudaram este texto e as pendências estão em `docs/DOCUMENTACAO.md`.
+
 Data: 2026-10-22. Autor do pedido: Jorge (aluno de concursos de auditor fiscal).
 Projeto novo em `C:\Claude-Code\gerar-cards-anki`, independente da extensão
 `C:\Claude-Code\extensao-tec` (que gera cards de uma questão por vez, pela API).

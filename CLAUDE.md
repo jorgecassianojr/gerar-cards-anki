@@ -1,25 +1,33 @@
 # gerar-cards-anki
 
-Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de questões exportado da extensão TEC (HTML, MD ou PDF) em um TXT de importação do Anki, com 2 a 4 cards por questão, mirados na armadilha em que o aluno caiu.
+Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de questões erradas ou com dúvida, exportado pela extensão TEC (`C:\Claude-Code\extensao-tec`), em um TXT de importação do Anki com 2 a 4 cards por questão, mirados na armadilha em que o aluno caiu, no tipo de nota `Card Certo/Errado`.
+
+**Leia `docs/DOCUMENTACAO.md` antes de mudar qualquer coisa**: contratos de dados, módulos, CLIs, decisões, pendências e ideias de melhoria. A spec e o plano em `docs/superpowers/` são históricos; onde divergem, vale a documentação.
 
 ## Como usar
 
-Use `/gerar-cards entrada/<caderno>.html` (ou `/gerar-cards --amostra entrada/<caderno>.html` para provar com 4 questões antes). A skill `.claude/skills/gerar-cards/SKILL.md` encadeia tudo; siga-a à risca.
+`/gerar-cards --amostra "entrada/<caderno>.html"` (4 questões, para aprovar) ou `/gerar-cards "entrada/<caderno>.html"` (caderno inteiro). A skill `.claude/skills/gerar-cards/SKILL.md` encadeia tudo; siga-a à risca, inclusive a pergunta "baralho de teste ou final?" antes de montar.
 
 ## Estrutura
 
-- `entrada/`: cadernos exportados (não versionados).
-- `scripts/`: CLIs em Node: `extrair.js`, `ja-no-anki.js`, `validar.js`, `montar.js`; `scripts/lib/` tem o código comum.
-- `prompt/regras-cards.md`: prompt dos subagentes que escrevem os cards.
-- `config/`: `obsidian.json` (cofre e pastas por disciplina) e `baralhos.json` (baralhos do Anki).
-- `trabalho/<nome>/`: `questoes.json` e `lotes/` (lote-NN.json e lote-NN.cards.json). Não versionado.
-- `saida/`: `<nome>-cards.txt` e `<nome>-relatorio.md`. Não versionado.
-- `test/`: testes (`npm test`). `docs/superpowers/specs/`: o desenho.
+- `scripts/`: CLIs `extrair.js`, `ja-no-anki.js`, `validar.js`, `montar.js`; `scripts/lib/` tem o núcleo puro e testado.
+- `prompt/regras-cards.md`: prompt dos subagentes que escrevem os cards (porta de `extensao-tec/src/lib/anki-regras.js`).
+- `config/obsidian.json` (cofre e pastas) e `config/baralhos.json` (baralhos; `ja-no-anki` regrava).
+- `entrada/`, `trabalho/<nome>/` (questoes.json, lotes/), `saida/`: fora do git.
+- `test/` com `test/fixtures/` geradas por `scripts/dev/gerar-fixtures.mjs` a partir dos renderers da extensão.
 
 ## Regras do projeto
 
-- Só Node, sem npm: nada de dependências nem `npm install`; os testes usam `node --test`.
+- Só Node 26, sem npm: nada de dependências nem `npm install`. Testes com `npm test` (`node --test`); hoje 137 passando.
+- TDD para mudança de comportamento; commits `tipo: descrição` em português.
 - O cofre do Obsidian é somente leitura: nunca criar, editar, mover nem apagar nada nele.
-- Não importar no Anki pelo AnkiConnect: o aluno importa o arquivo. O AnkiConnect só é lido, e só por `ja-no-anki.js`.
-- Subagentes de geração herdam modelo e esforço da sessão: não fixe `model` nem `effort`.
-- Mudou um script? Rode `npm test`.
+- Não importar no Anki pelo AnkiConnect: o aluno importa o arquivo. O AnkiConnect só é lido (`version`, `findNotes`, `deckNames`), e só por `ja-no-anki.js`.
+- Subagentes de geração herdam modelo e esforço da sessão: não fixe `model` nem `effort`. Passe a eles os caminhos dos arquivos, não o texto colado.
+- O campo Resposta do Certo/Errado é exatamente `Certo` ou `Errado`: o template do Anki só colore esses valores.
+- O TXT tem `#deck column:5`: o baralho da tela de importação é ignorado. Para teste, `montar.js --baralho "Teste"`.
+- Mudou o prompt? Rode a amostra e mostre os cards ao aluno antes do caderno inteiro.
+- Resolveu ou criou uma pendência? Atualize as seções 11 e 12 de `docs/DOCUMENTACAO.md`.
+
+## Próximo passo sugerido
+
+Corrigir a busca por id no `ja-no-anki` (pendência M2 da documentação), que casa prefixo de id, antes de gerar o caderno inteiro.

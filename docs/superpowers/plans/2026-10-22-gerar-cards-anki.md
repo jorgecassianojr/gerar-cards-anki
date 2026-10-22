@@ -1,5 +1,7 @@
 # Gerar cards do Anki em lote — plano de implementação
 
+> Documento histórico (2026-10-22). O estado atual, as decisões que mudaram este texto e as pendências estão em `docs/DOCUMENTACAO.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A partir de um caderno HTML/Markdown exportado pela extensão TEC, produzir um `.txt` de importação do Anki com 2 a 4 cards por questão no tipo de nota `Card Certo/Errado`, com baralho e etiqueta por card, validado por código.
