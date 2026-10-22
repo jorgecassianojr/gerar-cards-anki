@@ -13,17 +13,19 @@ Regras fixas: esta skill nunca importa nada no Anki e nunca escreve no cofre do 
 
 1. Se o argumento começar com `--amostra`, é modo amostra (ver o fim). O resto é o caminho do arquivo.
 2. Confira que o arquivo existe e que a extensão é `.html`, `.md` ou `.pdf`. Se não, diga o problema ao aluno e pare.
-3. `.html` ou `.md`: rode `node scripts/extrair.js "<arquivo>"`. No modo amostra, acrescente `--ate 4`: `node scripts/extrair.js "<arquivo>" --ate 4`.
-4. `.pdf`: o script sai com código 2 e pede que você escreva o JSON. Leia o PDF com a ferramenta de leitura e escreva `trabalho/<nome>/questoes.json`: uma lista de objetos `{id, numero, link, disciplina, assunto, tipo, enunciado, alternativas: [{letra, texto, correta}], gabarito, armadilha, comentario, imagensOmitidas, avisos}` (spec §6.1; `tipo` é `multipla` ou `certo_errado`; `id`, `link`, `disciplina`, `assunto`, `gabarito`, `armadilha` e `comentario` podem ser `null`; `alternativas` traz só a correta e a incorreta exibida). Depois rode `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json` (no modo amostra, com `--ate 4`). Avise o aluno de que PDF é mais lento e de que HTML ou MD saem melhores.
+3. `.html` ou `.md`: rode `node scripts/extrair.js "<arquivo>"` (também no modo amostra: a extração é completa; a redução para 4 questões vem depois do `ja-no-anki`).
+4. `.pdf`: o script sai com código 2 e pede que você escreva o JSON. Leia o PDF com a ferramenta de leitura e escreva `trabalho/<nome>/questoes.json`: uma lista de objetos `{id, numero, link, disciplina, assunto, tipo, enunciado, alternativas: [{letra, texto, correta}], gabarito, armadilha, comentario, imagensOmitidas, avisos}` (spec §6.1; `tipo` é `multipla` ou `certo_errado`; `id`, `link`, `disciplina`, `assunto`, `gabarito`, `armadilha` e `comentario` podem ser `null`; `alternativas` traz só a correta e a incorreta exibida). Depois rode `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json` (também no modo amostra). Avise o aluno de que PDF é mais lento e de que HTML ou MD saem melhores.
 5. Se o `extrair` terminar com erro, mostre a mensagem ao aluno e pare.
 
 ## 2. Já no Anki
 
-Rode sempre `node scripts/ja-no-anki.js trabalho/<nome>`. Com o Anki fechado ele imprime `Anki fechado: seguindo sem verificar duplicatas` e sai com 0: siga em frente. Ele atualiza `config/baralhos.json` e tira dos lotes as questões já no Anki.
+Rode sempre `node scripts/ja-no-anki.js trabalho/<nome>`. Com o Anki fechado ele imprime `Anki fechado: seguindo sem verificar duplicatas` e sai com 0: siga em frente. Ele atualiza `config/baralhos.json` e tira dos lotes as questões já no Anki. Se sair com código 2, mostre o erro ao aluno e pare (como no `extrair`).
+
+Modo amostra: só agora, rode `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json --ate 4`. O `questoes.json` já carrega `jaNoAnki`, então sobra exatamente um lote de 4 questões.
 
 ## 3. Informar o resumo
 
-Diga ao aluno, sem esperar resposta, o resumo que o `extrair` imprimiu (`N questões, M puladas (sem gabarito: a; já no Anki: b), K lotes, P pendentes`), atualizado com o que o `ja-no-anki` imprimiu. Se não restar lote pendente, pule para o passo 5.
+Diga ao aluno, sem esperar resposta, o resumo que o `extrair` imprimiu (`N questões, M puladas (sem gabarito: a; já no Anki: b), K lotes, P pendentes`), atualizado com o que o `ja-no-anki` imprimiu. Se não restar lote pendente, pule o passo 4: o passo 5 roda do mesmo jeito, sobre os `.cards.json` que já existem.
 
 ## 4. Gerar os cards, um subagente por lote
 
@@ -57,4 +59,8 @@ Mantenha no máximo 4 subagentes rodando ao mesmo tempo: dispare 4 juntos, e cad
 
 ## Modo `--amostra`
 
-Roda o mesmo fluxo com `--ate 4` (4 questões, de 8 a 16 cards), mas, em vez da entrega do passo 6, mostre os cards gerados ao aluno no chat para aprovação, antes da rodada completa: para cada questão, a pergunta, a resposta e a explicação de cada card, em texto (leia os `lote-NN.cards.json`). Pergunte se o estilo está bom ou o que ajustar. Se ele aprovar, apague `trabalho/<nome>/` (você ou ele) e rode a skill de novo sem `--amostra` para o caderno inteiro. Se pedir ajustes, diga que as regras ficam em `prompt/regras-cards.md`.
+Execute os passos 1 a 6; as únicas diferenças são o reagrupamento `--so-lotes --ate 4` depois do `ja-no-anki` (passo 2) e a apresentação no chat ao final. A sequência é: `node scripts/extrair.js "<arquivo>"`, `node scripts/ja-no-anki.js trabalho/<nome>`, `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json --ate 4`, subagente do lote, `validar`, `montar`. Assim o aluno também pode importar o `.txt` da amostra num baralho de teste e ver o visual.
+
+Em vez da entrega do passo 6, mostre os cards no chat, como texto: para cada questão, `#id` (ou o número, sem id) e a essência das alternativas em uma linha; depois, para cada card, tipo, pergunta, resposta e explicação, com a marcação como está. Termine com o caminho do `.txt` da amostra e com a frase: depois da aprovação, a sessão apaga `trabalho/<nome>/` e `saida/<nome>-*` e roda o comando completo (`/gerar-cards "<arquivo>"`).
+
+Só apague depois de perguntar ao aluno e ele aprovar; nunca apague sem perguntar. Se ele pedir ajustes, aplique-os em `prompt/regras-cards.md`, com um commit próprio, antes da rodada completa.
