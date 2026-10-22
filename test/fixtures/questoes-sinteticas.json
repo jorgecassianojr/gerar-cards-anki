@@ -313,5 +313,63 @@
     ],
     "possuiComentario": false,
     "comentarioHtml": null
+  },
+  {
+    "id": "1007",
+    "numero": 7,
+    "meta": {
+      "banca": "CESPE",
+      "ano": 2024,
+      "orgao": "Órgão Sintético",
+      "disciplina": "TI - Ciência de Dados e Inteligência Artificial",
+      "assunto": "Arquitetura de Data Warehouse"
+    },
+    "modoSelecao": "erradas",
+    "enunciadoHtml": "<p>Na arquitetura de um data warehouse, a staging area é uma camada</p>",
+    "alternativas": [
+      {
+        "letra": "A",
+        "textoHtml": "<p>de apresentação.</p>",
+        "correta": false,
+        "percentual": 10,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "B",
+        "textoHtml": "<p>operacional.</p>",
+        "correta": false,
+        "percentual": 8,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "C",
+        "textoHtml": "<p>de armazenamento.</p>",
+        "correta": true,
+        "percentual": 40,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "D",
+        "textoHtml": "<p>de extração.</p>",
+        "correta": false,
+        "percentual": 12,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "E",
+        "textoHtml": "<p>intermediária.</p>",
+        "correta": false,
+        "percentual": 30,
+        "marcadaPorMim": true
+      }
+    ],
+    "gabarito": "C",
+    "minhaResposta": "E",
+    "acertouUltima": false,
+    "errosMarcados": [
+      "E"
+    ],
+    "possuiComentario": false,
+    "comentarioHtml": null
   }
 ]

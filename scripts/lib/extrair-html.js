@@ -10,7 +10,7 @@ const CLASSE_TEXTO = 'class="questao-enunciado-texto';
 const CLASSE_ALT_TEXTO = 'class="questao-enunciado-alternativa-texto';
 const INICIO_ALTERNATIVA = /<li(?: class="(correcao|erro)")?>\s*<label class="questao-enunciado-alternativa\b/g;
 const TAG_GABARITO = /<span class="ec-tag-[^"]*">[\s\S]*?<\/span>/g;
-const LETRAS_CERTO_ERRADO = new Set(["C", "E"]);
+const TEXTO_CERTO_ERRADO = { C: "certo", E: "errado" };
 
 /** Conteúdo após o `>` da tag que contém `marcador`, a partir de `desde`; null se não houver. */
 function conteudoApos(texto, marcador, desde = 0) {
@@ -90,8 +90,15 @@ function lerComentario(bloco) {
   return htmlParaTexto(conteudo) || null;
 }
 
-function tipoPorLetras(letras) {
-  const ehCertoErrado = letras.length > 0 && letras.every((l) => LETRAS_CERTO_ERRADO.has(l));
+function normalizar(texto) {
+  return texto.normalize("NFD").replace(/\p{M}/gu, "").trim().replace(/\.$/, "").toLowerCase();
+}
+
+// Certo/errado só quando as letras são C/E E os textos são "Certo"/"Errado": uma múltipla
+// escolha pode exibir apenas as alternativas C e E.
+function tipoPorAlternativas(alternativas) {
+  const ehCertoErrado = alternativas.length > 0 &&
+    alternativas.every((a) => TEXTO_CERTO_ERRADO[a.letra] === normalizar(a.texto));
   return ehCertoErrado ? "certo_errado" : "multipla";
 }
 
@@ -107,11 +114,12 @@ function extrairQuestao(bloco) {
     imagensOmitidas > 0 ? "imagem no enunciado" : null,
     cabecalho.disciplina === null ? "sem disciplina" : null,
   ].filter(Boolean);
+  const alternativas = alts.map((a) => ({ letra: a.letra, texto: htmlParaTexto(a.textoHtml), correta: a.correta }));
   return {
     ...cabecalho,
-    tipo: tipoPorLetras(alts.map((a) => a.letra)),
+    tipo: tipoPorAlternativas(alternativas),
     enunciado: htmlParaTexto(enunciadoHtml),
-    alternativas: alts.map((a) => ({ letra: a.letra, texto: htmlParaTexto(a.textoHtml), correta: a.correta })),
+    alternativas,
     gabarito,
     armadilha,
     comentario: lerComentario(bloco),

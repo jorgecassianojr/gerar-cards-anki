@@ -15,9 +15,9 @@ titulo: "Caderno sintético"
 fonte: "TEC Concursos"
 exportado_em: "2026-10-22"
 escopo: "erradas-duvidas"
-questoes_no_caderno: 6
-questoes_exportadas: 6
-questoes_nesta_parte: 6
+questoes_no_caderno: 7
+questoes_exportadas: 7
+questoes_nesta_parte: 7
 questoes_com_falha: 0
 comentarios_solicitados: false
 comentarios_exportados: 1
@@ -34,12 +34,12 @@ alternativas_exibidas: "a alternativa correta e mais uma — a incorreta que o a
 
 ## Resumo operacional
 
-Este arquivo reúne 6 questões exportadas do caderno para consulta por ferramentas de IA.
+Este arquivo reúne 7 questões exportadas do caderno para consulta por ferramentas de IA.
 
 - **Fonte:** TEC Concursos
 - **Escopo:** erradas-duvidas
 - **Seleção das alternativas:** a alternativa correta e mais uma — a incorreta que o aluno marcou, nas questões que ele errou; a incorreta mais marcada pelos usuários, nas que ele acertou mas favoritou
-- **Matérias:** TI - Redes de Computadores (5)
+- **Matérias:** TI - Redes de Computadores (5) · TI - Ciência de Dados e Inteligência Artificial (1)
 
 ## Como ler este arquivo
 
@@ -141,3 +141,16 @@ Enunciado da sexta questão.
 
 - **B)** Sexta alternativa B (gabarito incorreto ✗)
 - **D)** Sexta alternativa D (gabarito correto ✓)
+
+## Questão 7 — TI - Ciência de Dados e Inteligência Artificial › Arquitetura de Data Warehouse
+
+A Questão 7, de TI - Ciência de Dados e Inteligência Artificial › Arquitetura de Data Warehouse, tem gabarito **C** e corresponde a [#1007](https://www.tecconcursos.com.br/questoes/1007) no TEC Concursos.
+
+### Enunciado
+
+Na arquitetura de um data warehouse, a staging area é uma camada
+
+### Alternativas (2 de 5 — as demais foram omitidas)
+
+- **C)** de armazenamento. (gabarito correto ✓)
+- **E)** intermediária. (gabarito incorreto ✗)
