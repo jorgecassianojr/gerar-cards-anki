@@ -1,0 +1,59 @@
+# gerar-cards-anki
+
+Transforma um caderno de questões do TEC Concursos em um arquivo `.txt` que você importa no Anki. Os cards (2 a 4 por questão, um Certo/Errado e uma pergunta aberta, no mínimo) miram a armadilha em que você caiu. O Claude Code escreve os cards; o projeto só usa Node, sem `npm install`.
+
+## 1. Exportar o caderno
+
+Na extensão do TEC, exporte o caderno com gabarito e comentários. Prefira **HTML**; Markdown também funciona. PDF funciona, mas é mais lento (o Claude lê o PDF e monta as questões à mão).
+
+## 2. Colocar na pasta `entrada/`
+
+Copie o arquivo para `entrada/` neste projeto.
+
+## 3. Rodar
+
+No Claude Code, aberto na pasta do projeto:
+
+```
+/gerar-cards entrada/<caderno>.html
+```
+
+Para provar o estilo antes, com só 4 questões (8 a 16 cards), que o Claude mostra no chat para você aprovar:
+
+```
+/gerar-cards --amostra entrada/<caderno>.html
+```
+
+Aprovou? Apague `trabalho/<nome>/` e rode o comando completo. Por baixo, a skill roda `node scripts/extrair.js`, `ja-no-anki.js`, despacha um subagente por lote de até 8 questões (até 4 ao mesmo tempo), roda `validar.js` até passar e termina com `montar.js`. Se a geração parar no meio, rode de novo: os lotes que já têm `lote-NN.cards.json` não são refeitos.
+
+O resultado fica em `saida/`:
+
+- `<nome>-cards.txt`: o arquivo para importar;
+- `<nome>-relatorio.md`: o relatório.
+
+## 4. Importar no Anki
+
+1. `Arquivo > Importar` e escolha o `-cards.txt`.
+2. Confira: tipo de nota `Card Certo/Errado`, separador **Tab**, "Permitir HTML nos campos" ligado e `Duplicatas: ignorar`.
+3. Baralho e etiqueta já vêm do arquivo (colunas 5 e 6); não precisa escolher.
+4. Veja a prévia, importe e abra um card.
+
+O projeto nunca importa nada sozinho e nunca escreve no seu cofre do Obsidian (que só é lido, para aproveitar as resoluções que você já tem lá).
+
+## O que o relatório lista
+
+Total de questões, questões geradas e cards (Certo/Errado e abertos), cards por baralho, questões puladas (sem gabarito; já no Anki), questões com imagem omitida (confira o enunciado no TEC) e os passos de importação.
+
+## E se o Anki estiver fechado?
+
+Nada muda: `ja-no-anki.js` avisa `Anki fechado: seguindo sem verificar duplicatas` e segue. A única diferença é que as questões que já estão no Anki não são puladas; o `Duplicatas: ignorar` da importação barra as cópias exatas. A lista de baralhos usada é a do último `config/baralhos.json`.
+
+## Configuração
+
+- `config/obsidian.json`: pasta do cofre e a pasta de cada disciplina.
+- `config/baralhos.json`: baralhos do Anki (atualizado pelo `ja-no-anki.js` com o Anki aberto).
+- `prompt/regras-cards.md`: as regras que os subagentes seguem ao escrever os cards.
+
+## Testes
+
+`npm test` (usa `node --test`, sem dependências).

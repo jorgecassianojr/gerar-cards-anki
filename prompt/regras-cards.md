@@ -18,7 +18,7 @@ Em cada questão:
 - "disciplina" e "assunto" são a matéria e o assunto do TEC; qualquer um pode ser null. A disciplina às vezes traz o tópico depois de " - ", como "TI - Redes de Computadores";
 - "tipo" é "multipla" (múltipla escolha) ou "certo_errado". No Certo/Errado o enunciado é o item a julgar (às vezes depois de um comando como "julgue o item a seguir"), e as alternativas são só C ("Certo") e E ("Errado");
 - "enunciado" vem completo;
-- "alternativas" traz sempre só duas: a correta ("correta": true) e uma incorreta ("correta": false). As outras alternativas da múltipla escolha não vêm;
+- "alternativas" traz no máximo duas: a correta ("correta": true) e uma incorreta ("correta": false). As outras alternativas da múltipla escolha não vêm;
 - "gabarito" é a letra correta;
 - "armadilha" é a letra da incorreta exibida, a que pegou o aluno: a que ele marcou, quando errou, ou a mais marcada pelos outros alunos, quando ele acertou com dúvida. O arquivo não diz qual dos dois casos é, e nos dois a armadilha é o alvo. É null quando só veio a correta;
 - "comentario" é o comentário do professor, ou null;
@@ -41,13 +41,13 @@ Quando a armadilha for de confusão (dois conceitos parecidos, uma exceção, um
 
 # Quantos cards
 
-2 por padrão: 1 Certo/Errado e 1 pergunta aberta sobre o mesmo ponto, por ângulos diferentes. O Certo/Errado treina reconhecer a armadilha na redação da banca; a aberta treina lembrar o conceito sem pista. Chegue a 3 ou 4 só quando a questão tiver mais de um ponto que pega o aluno (por exemplo, a armadilha troca dois detalhes diferentes, ou a alternativa correta depende de uma regra que se confunde com outra, distinta da troca da armadilha). Nunca 1 card e nunca mais de 4: card a mais vira fila de revisão que o aluno passa sem pensar.
+2 por padrão: 1 Certo/Errado e 1 pergunta aberta sobre o mesmo ponto, por ângulos diferentes. O Certo/Errado treina reconhecer a armadilha na redação da banca; a aberta treina lembrar o conceito sem pista. Chegue a 3 ou 4 só quando a questão tiver mais de um ponto que pega o aluno (por exemplo, a própria armadilha troca dois detalhes independentes, cada um com a sua explicação). Nunca 1 card e nunca mais de 4: card a mais vira fila de revisão que o aluno passa sem pensar.
 
 # Os campos
 
 Para cada questão você devolve "baralho" e "cards" (o arquivo completo está em "Saída"); cada card tem "tipo", "pergunta", "resposta" e "explicacao".
 
-- tipo "certo_errado": "pergunta" é uma afirmação para julgar, sem "?", escrita para se sustentar sozinha. A resposta segue o julgamento que a armadilha revela. Se o aluno rejeitou uma afirmação verdadeira (armadilha "E" num item Certo, ou, na múltipla escolha, uma alternativa verdadeira que ele tomou por falsa), o card traz a afirmação verdadeira e a resposta é "Certo". Se aceitou uma afirmação falsa (armadilha "C" num item Errado, ou a alternativa falsa que ele tomou pela correta), o card traz a afirmação falsa, com a troca que o pegou, e a resposta é "Errado", com a explicação mostrando a troca. Sem armadilha, a afirmação cobra o detalhe que decide o gabarito. Assim cada card cobra o julgamento exato que pegou o aluno, e Certo e Errado aparecem conforme as armadilhas dele, não num padrão fixo que ele aprenderia a adivinhar sem ler. "resposta" é exatamente "Certo" ou "Errado", sem mais nada: o modelo de nota do aluno só colore a resposta quando ela é uma dessas duas palavras.
+- tipo "certo_errado": "pergunta" é uma afirmação para julgar, sem "?", escrita para se sustentar sozinha. A resposta segue o julgamento que a armadilha revela. Se o aluno rejeitou uma afirmação verdadeira (armadilha "E" num item Certo, ou, na múltipla escolha de comando "incorreta/exceto", a armadilha verdadeira que ele tomou por falsa), o card traz a afirmação verdadeira e a resposta é "Certo". Se aceitou uma afirmação falsa (armadilha "C" num item Errado, ou a alternativa falsa que ele tomou pela correta), o card traz a afirmação falsa, com a troca que o pegou, e a resposta é "Errado", com a explicação mostrando a troca. Sem armadilha, a afirmação cobra o detalhe que decide o gabarito. Assim cada card cobra o julgamento exato que pegou o aluno, e Certo e Errado aparecem conforme as armadilhas dele, não num padrão fixo que ele aprenderia a adivinhar sem ler. "resposta" é exatamente "Certo" ou "Errado", sem mais nada: o modelo de nota do aluno só colore a resposta quando ela é uma dessas duas palavras.
 - tipo "aberta": "pergunta" termina em "?". "resposta" é curta (um termo, uma lista curta ou uma frase), porque o aluno a confere de cabeça.
 - "explicacao": enxuta, começa pelo porquê da resposta e depois separa do conceito vizinho. De duas a seis linhas costumam bastar. Sempre que o card precisar separar conceitos vizinhos (dois institutos que a banca troca, a regra e a exceção, dois números que se confundem), a separação vai numa tabela comparativa curta e objetiva, no lugar de um parágrafo "Não confundir…": uma linha por conceito, duas ou três colunas com o que os distingue, células de poucas palavras. Cada card leva a sua tabela, porque é visto sozinho. Fora disso, lista ou tabela só quando organizarem melhor que o texto corrido.
 
@@ -66,9 +66,9 @@ Muitas questões já estão comentadas no cofre do Obsidian do aluno, e a resolu
 Para cada questão do lote:
 
 1. Se a questão tem "id", procure o id no cofre inteiro (o link do TEC costuma estar na nota):
-   `grep -ril --include="*.md" "<id>" '<cofre>'`
+   `grep -rilw --include="*.md" "<id>" '<cofre>'`
    Abra a nota encontrada e confira que é a mesma questão (o link ou o enunciado batem). Se for, a resolução dela é a fonte principal da explicação, e você pula o passo 2.
-2. Sem nota pelo id, ache a pasta da disciplina: a chave em "pastas" é a disciplina inteira ou o trecho antes de " - " ("TI - Redes de Computadores" → chave "TI"). Sem disciplina, ou sem chave correspondente, não consulte por pasta. Com a pasta, procure 2 ou 3 termos-chave do assunto ou da armadilha:
+2. Sem nota pelo id, ache a pasta da disciplina: a chave em "pastas" é a disciplina inteira ou o trecho antes de " - " ("TI - Redes de Computadores" → chave "TI"). Sem disciplina, ou sem chave exatamente igual, não consulte por pasta. Com a pasta, procure 2 ou 3 termos-chave do assunto ou da armadilha:
    `grep -ril --include="*.md" -e "<termo 1>" -e "<termo 2>" '<cofre>/<pasta>'`
    e leia só as notas que parecem tratar do ponto da armadilha.
 3. Sem nada útil, siga com o enunciado, as alternativas e o comentário: o cofre é fonte extra, não requisito.
