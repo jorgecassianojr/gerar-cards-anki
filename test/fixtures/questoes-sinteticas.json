@@ -1,0 +1,317 @@
+[
+  {
+    "id": "1001",
+    "numero": 1,
+    "meta": {
+      "banca": "CESPE",
+      "ano": 2024,
+      "orgao": "Órgão Sintético",
+      "disciplina": "TI - Redes de Computadores",
+      "assunto": "Topologias de Redes"
+    },
+    "modoSelecao": "erradas",
+    "enunciadoHtml": "<p>Enunciado da primeira questão.</p>",
+    "alternativas": [
+      {
+        "letra": "A",
+        "textoHtml": "<p>Primeira alternativa A</p>",
+        "correta": false,
+        "percentual": 10,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "B",
+        "textoHtml": "<p>Primeira alternativa B</p>",
+        "correta": true,
+        "percentual": 50,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "C",
+        "textoHtml": "<p>Primeira alternativa C</p>",
+        "correta": false,
+        "percentual": 5,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "D",
+        "textoHtml": "<p>Primeira alternativa D</p>",
+        "correta": false,
+        "percentual": 15,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "E",
+        "textoHtml": "<p>Primeira alternativa E</p>",
+        "correta": false,
+        "percentual": 20,
+        "marcadaPorMim": true
+      }
+    ],
+    "gabarito": "B",
+    "minhaResposta": "E",
+    "acertouUltima": false,
+    "errosMarcados": [
+      "E"
+    ],
+    "possuiComentario": false,
+    "comentarioHtml": null
+  },
+  {
+    "id": "1002",
+    "numero": 2,
+    "meta": {
+      "banca": "CESPE",
+      "ano": 2024,
+      "orgao": "Órgão Sintético",
+      "disciplina": "TI - Redes de Computadores",
+      "assunto": "Topologias de Redes"
+    },
+    "modoSelecao": "erradas",
+    "enunciadoHtml": "<p>Enunciado da segunda questão, julgue o item.</p>",
+    "alternativas": [
+      {
+        "letra": "C",
+        "textoHtml": "<p>Certo</p>",
+        "correta": false,
+        "percentual": 40,
+        "marcadaPorMim": true
+      },
+      {
+        "letra": "E",
+        "textoHtml": "<p>Errado</p>",
+        "correta": true,
+        "percentual": 60,
+        "marcadaPorMim": false
+      }
+    ],
+    "gabarito": "E",
+    "minhaResposta": "C",
+    "acertouUltima": false,
+    "errosMarcados": [
+      "C"
+    ],
+    "possuiComentario": true,
+    "comentarioHtml": "<p>ERRADO. Texto do professor.</p>"
+  },
+  {
+    "id": "1003",
+    "numero": 3,
+    "meta": {
+      "banca": "CESPE",
+      "ano": 2024,
+      "orgao": "Órgão Sintético",
+      "disciplina": "TI - Redes de Computadores",
+      "assunto": "Topologias de Redes"
+    },
+    "modoSelecao": "erradas",
+    "enunciadoHtml": "<p>Enunciado da terceira questão, anulada.</p>",
+    "alternativas": [
+      {
+        "letra": "A",
+        "textoHtml": "<p>Terceira alternativa A</p>",
+        "correta": false,
+        "percentual": null,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "B",
+        "textoHtml": "<p>Terceira alternativa B</p>",
+        "correta": false,
+        "percentual": null,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "C",
+        "textoHtml": "<p>Terceira alternativa C</p>",
+        "correta": false,
+        "percentual": null,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "D",
+        "textoHtml": "<p>Terceira alternativa D</p>",
+        "correta": false,
+        "percentual": null,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "E",
+        "textoHtml": "<p>Terceira alternativa E</p>",
+        "correta": false,
+        "percentual": null,
+        "marcadaPorMim": false
+      }
+    ],
+    "gabarito": "",
+    "minhaResposta": null,
+    "acertouUltima": null,
+    "errosMarcados": [],
+    "possuiComentario": false,
+    "comentarioHtml": null
+  },
+  {
+    "id": "1004",
+    "numero": 4,
+    "meta": {
+      "banca": "CESPE",
+      "ano": 2024,
+      "orgao": "Órgão Sintético",
+      "disciplina": "TI - Redes de Computadores",
+      "assunto": "Topologias de Redes"
+    },
+    "modoSelecao": "tudo",
+    "enunciadoHtml": "<p>Enunciado da quarta questão.</p><table><tr><td>Porta</td><td>Serviço</td></tr><tr><td>80</td><td>HTTP</td></tr></table><p><img src=\"https://x/y.png\"></p>",
+    "alternativas": [
+      {
+        "letra": "A",
+        "textoHtml": "<p>Quarta alternativa A</p>",
+        "correta": true,
+        "percentual": 30,
+        "marcadaPorMim": true
+      },
+      {
+        "letra": "B",
+        "textoHtml": "<p>Quarta alternativa B</p>",
+        "correta": false,
+        "percentual": 10,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "C",
+        "textoHtml": "<p>Quarta alternativa C</p>",
+        "correta": false,
+        "percentual": 5,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "D",
+        "textoHtml": "<p>Quarta alternativa D</p>",
+        "correta": false,
+        "percentual": 45,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "E",
+        "textoHtml": "<p>Quarta alternativa E</p>",
+        "correta": false,
+        "percentual": 10,
+        "marcadaPorMim": false
+      }
+    ],
+    "gabarito": "A",
+    "minhaResposta": "A",
+    "acertouUltima": true,
+    "errosMarcados": [],
+    "possuiComentario": false,
+    "comentarioHtml": null
+  },
+  {
+    "id": "1005",
+    "numero": 5,
+    "meta": {},
+    "modoSelecao": "tudo",
+    "enunciadoHtml": "<p>Enunciado da quinta questão.</p>",
+    "alternativas": [
+      {
+        "letra": "A",
+        "textoHtml": "<p>Quinta alternativa A</p>",
+        "correta": false,
+        "percentual": 5,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "B",
+        "textoHtml": "<p>Quinta alternativa B</p>",
+        "correta": false,
+        "percentual": 10,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "C",
+        "textoHtml": "<p>Quinta alternativa C</p>",
+        "correta": true,
+        "percentual": 55,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "D",
+        "textoHtml": "<p>Quinta alternativa D</p>",
+        "correta": false,
+        "percentual": 25,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "E",
+        "textoHtml": "<p>Quinta alternativa E</p>",
+        "correta": false,
+        "percentual": 5,
+        "marcadaPorMim": false
+      }
+    ],
+    "gabarito": "C",
+    "minhaResposta": null,
+    "acertouUltima": null,
+    "errosMarcados": [],
+    "possuiComentario": false,
+    "comentarioHtml": null
+  },
+  {
+    "id": "1006",
+    "numero": 6,
+    "meta": {
+      "banca": "CESPE",
+      "ano": 2024,
+      "orgao": "Órgão Sintético",
+      "disciplina": "TI - Redes de Computadores",
+      "assunto": "Topologias de Redes"
+    },
+    "modoSelecao": "erradas",
+    "enunciadoHtml": "<p>Enunciado da sexta questão.</p><p hash=\"1\" style=\"text-align:justify\">",
+    "alternativas": [
+      {
+        "letra": "A",
+        "textoHtml": "<p>Sexta alternativa A</p>",
+        "correta": false,
+        "percentual": 15,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "B",
+        "textoHtml": "<p>Sexta alternativa B</p>",
+        "correta": false,
+        "percentual": 25,
+        "marcadaPorMim": true
+      },
+      {
+        "letra": "C",
+        "textoHtml": "<p>Sexta alternativa C</p>",
+        "correta": false,
+        "percentual": 10,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "D",
+        "textoHtml": "<p>Sexta alternativa D</p>",
+        "correta": true,
+        "percentual": 40,
+        "marcadaPorMim": false
+      },
+      {
+        "letra": "E",
+        "textoHtml": "<p>Sexta alternativa E</p>",
+        "correta": false,
+        "percentual": 10,
+        "marcadaPorMim": false
+      }
+    ],
+    "gabarito": "D",
+    "minhaResposta": "B",
+    "acertouUltima": false,
+    "errosMarcados": [
+      "B"
+    ],
+    "possuiComentario": false,
+    "comentarioHtml": null
+  }
+]
