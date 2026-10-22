@@ -123,3 +123,34 @@ test("CLI: diretório ausente sai com 2", () => {
   const cwd = mkdtempSync(path.join(tmpdir(), "montar-"));
   assert.equal(rodar(cwd, "trabalho/nada").status, 2);
 });
+
+test("baralhoFixo força a coluna 5 em todas as linhas e aparece no relatório", () => {
+  const { txt, relatorio, totais } = montarTxt({ questoes: todas, cards, lotes, baralhos: BARALHOS, baralhoFixo: "Teste Anki" });
+  const linhas = lerTxtAnki(txt);
+  assert.equal(linhas.length, elegiveis.length * 2);
+  assert.ok(linhas.every((l) => l[4] === "Teste Anki"));
+  assert.equal(linhas[0][5], "TI_-_Redes_de_Computadores::Topologias_de_Redes");
+  assert.deepEqual(totais.porBaralho, { "Teste Anki": 12 });
+  assert.match(relatorio, /Baralho forçado pela opção --baralho: Teste Anki/);
+});
+
+test("CLI: --baralho grava o nome em toda linha, antes ou depois do diretório", () => {
+  const cwd = novoTrabalho({ questoes: elegiveis.map((q) => ({ ...cardsDe(q), baralho: "TI" })) });
+  const r = rodar(cwd, "--baralho", "Teste Anki", path.join("trabalho", "c1"));
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const linhas = lerTxtAnki(readFileSync(path.join(cwd, "saida", "c1-cards.txt"), "utf8"));
+  assert.equal(linhas.length, 12);
+  assert.ok(linhas.every((l) => l[4] === "Teste Anki"));
+  const r2 = rodar(cwd, path.join("trabalho", "c1"), "--baralho", "Outro");
+  assert.equal(r2.status, 0, r2.stdout + r2.stderr);
+  assert.ok(lerTxtAnki(readFileSync(path.join(cwd, "saida", "c1-cards.txt"), "utf8")).every((l) => l[4] === "Outro"));
+});
+
+test("CLI: --baralho sem valor sai com 2 e uso", () => {
+  const cwd = novoTrabalho({ questoes: [] });
+  for (const args of [[path.join("trabalho", "c1"), "--baralho"], ["--baralho", "", path.join("trabalho", "c1")]]) {
+    const r = rodar(cwd, ...args);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /uso:/);
+  }
+});

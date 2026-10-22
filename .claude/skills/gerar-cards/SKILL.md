@@ -55,6 +55,7 @@ Mantenha no máximo 4 subagentes rodando ao mesmo tempo: dispare 4 juntos, e cad
    - No Anki: Arquivo > Importar, escolha o `.txt`.
    - Confira o tipo de nota (`Card Certo/Errado`), o separador (TAB) e se "Permitir HTML nos campos" está marcado.
    - Em "Duplicatas", escolha ignorar. Baralho e etiqueta já vêm no arquivo.
+   - Para testar o visual antes: `node scripts/montar.js trabalho/<nome> --baralho "Teste"` (depois o aluno apaga as notas de teste e reimporta o arquivo normal).
 3. Se o arquivo era PDF, recomende exportar HTML ou MD da próxima vez.
 
 ## Modo `--amostra`

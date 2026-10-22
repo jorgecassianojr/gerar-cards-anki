@@ -20,7 +20,7 @@ function listaPorMotivo(titulo, questoes) {
   return [`**${titulo}:** ${questoes.length === 0 ? "nenhuma" : ""}`.trimEnd(), ...questoes.map((q) => `- ${referencia(q)}`)];
 }
 
-function montarRelatorio({ nome, totalCaderno, geradas, totais, puladas, imagem }) {
+function montarRelatorio({ nome, totalCaderno, geradas, totais, puladas, imagem, baralhoFixo }) {
   const baralhos = Object.entries(totais.porBaralho);
   return [
     `# Relatório — ${nome}`,
@@ -33,6 +33,7 @@ function montarRelatorio({ nome, totalCaderno, geradas, totais, puladas, imagem 
     "",
     "## Cards por baralho",
     "",
+    ...(baralhoFixo ? [`Baralho forçado pela opção --baralho: ${baralhoFixo}`, ""] : []),
     "| Baralho | Cards |",
     "| --- | ---: |",
     ...baralhos.map(([b, n]) => `| ${b === "" ? "(sem baralho)" : b} | ${n} |`),
@@ -54,7 +55,7 @@ function montarRelatorio({ nome, totalCaderno, geradas, totais, puladas, imagem 
   ].join("\n");
 }
 
-export function montarTxt({ questoes, cards, lotes, baralhos, nome = "caderno" }) {
+export function montarTxt({ questoes, cards, lotes, baralhos, nome = "caderno", baralhoFixo = "" }) {
   const porChave = new Map(questoes.map((q) => [chave(q), q]));
   const linhas = [];
   const geradas = [];
@@ -67,7 +68,7 @@ export function montarTxt({ questoes, cards, lotes, baralhos, nome = "caderno" }
       const dados = cardsPorChave.get(chave(entrada));
       if (!dados) continue;
       const questao = porChave.get(chave(entrada)) ?? entrada;
-      const baralho = escolherBaralho(questao.disciplina, dados.baralho, baralhos);
+      const baralho = baralhoFixo || escolherBaralho(questao.disciplina, dados.baralho, baralhos);
       const etiqueta = etiquetaAssunto(questao.disciplina, questao.assunto);
       geradas.push(questao);
       totais.questoes++;
@@ -96,6 +97,7 @@ export function montarTxt({ questoes, cards, lotes, baralhos, nome = "caderno" }
     totais,
     puladas: { semGabarito, jaNoAnki },
     imagem,
+    baralhoFixo,
   });
   const txt = CABECALHO_ANKI + linhas.map((l) => `${l}\n`).join("");
   return { txt, relatorio, totais: { ...totais, puladas } };

@@ -38,6 +38,18 @@ O resultado fica em `saida/`:
 3. Baralho e etiqueta já vêm do arquivo (colunas 5 e 6); não precisa escolher.
 4. Veja a prévia, importe e abra um card.
 
+### Testar num baralho antes
+
+O arquivo começa com a linha `#deck column:5`, então o Anki lê o baralho de cada nota na coluna 5 e ignora o baralho escolhido na tela de importação. Para ver o visual sem misturar com os baralhos de verdade:
+
+```
+node scripts/montar.js trabalho/<nome> --baralho "Teste"
+```
+
+Todas as notas do `-cards.txt` vão para o baralho `Teste` (o Anki cria se não existir; ele não precisa estar em `config/baralhos.json`). Depois de conferir o visual, apague as notas de teste (Procurar, selecione o baralho `Teste`, apague as notas) e rode o comando de novo **sem** `--baralho`: o arquivo é regravado com o mesmo nome e agora cada card vai para o baralho da sua disciplina (criado se faltar).
+
+Alternativa: apague à mão a linha `#deck column:5` do TXT; aí o baralho escolhido na tela de importação vale para todas as notas.
+
 O projeto nunca importa nada sozinho e nunca escreve no seu cofre do Obsidian (que só é lido, para aproveitar as resoluções que você já tem lá).
 
 ## O que o relatório lista

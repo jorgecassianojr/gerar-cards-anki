@@ -10,7 +10,23 @@ const falhar = (mensagem) => {
   process.exit(2);
 };
 
-const dirTrabalho = process.argv[2] ?? falhar("uso: node scripts/montar.js trabalho/<nome>");
+const USO = 'uso: node scripts/montar.js trabalho/<nome> [--baralho "<nome do baralho>"]';
+
+const lerArgumentos = (args) => {
+  const posicionais = [];
+  let baralhoFixo = "";
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] !== "--baralho") {
+      posicionais.push(args[i]);
+      continue;
+    }
+    baralhoFixo = (args[++i] ?? "").trim();
+    if (!baralhoFixo) falhar(USO);
+  }
+  return { dirTrabalho: posicionais[0] ?? falhar(USO), baralhoFixo };
+};
+
+const { dirTrabalho, baralhoFixo } = lerArgumentos(process.argv.slice(2));
 const dirLotes = path.join(dirTrabalho, "lotes");
 if (!existsSync(dirLotes)) falhar(`não encontrei ${dirLotes}`);
 
@@ -40,7 +56,7 @@ try {
 }
 
 const nome = path.basename(path.resolve(dirTrabalho));
-const { txt, relatorio, totais } = montarTxt({ questoes, cards, lotes, baralhos, nome });
+const { txt, relatorio, totais } = montarTxt({ questoes, cards, lotes, baralhos, nome, baralhoFixo });
 
 mkdirSync("saida", { recursive: true });
 writeFileSync(path.join("saida", `${nome}-cards.txt`), txt, "utf8");
