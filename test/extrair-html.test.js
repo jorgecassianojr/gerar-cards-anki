@@ -1,0 +1,16 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { extrairHtml } from "../scripts/lib/extrair-html.js";
+
+const html = readFileSync(new URL("./fixtures/caderno.html", import.meta.url), "utf8");
+
+const qs = extrairHtml(html);
+test("6 questões", () => assert.equal(qs.length, 6));
+test("Q1 cabeçalho e alternativas", () => { const q = qs[0]; assert.equal(q.id, "1001"); assert.equal(q.numero, 1); assert.equal(q.link, "https://www.tecconcursos.com.br/questoes/1001"); assert.equal(q.disciplina, "TI - Redes de Computadores"); assert.equal(q.assunto, "Topologias de Redes"); assert.equal(q.tipo, "multipla"); assert.equal(q.gabarito, "B"); assert.equal(q.armadilha, "E"); assert.deepEqual(q.alternativas.map(a => a.letra), ["B", "E"]); assert.ok(!q.alternativas[0].texto.includes("gabarito correto")); });
+test("Q2 certo/errado com comentário", () => { const q = qs[1]; assert.equal(q.tipo, "certo_errado"); assert.equal(q.gabarito, "E"); assert.equal(q.armadilha, "C"); assert.equal(q.comentario, "ERRADO. Texto do professor."); });
+test("Q3 sem gabarito", () => { const q = qs[2]; assert.equal(q.gabarito, null); assert.ok(q.avisos.includes("sem gabarito")); });
+test("Q4 tabela e imagem", () => { const q = qs[3]; assert.ok(q.enunciado.includes("\t")); assert.equal(q.imagensOmitidas, 1); assert.ok(q.avisos.includes("imagem no enunciado")); assert.equal(q.armadilha, "D"); });
+test("Q5 sem disciplina", () => { const q = qs[4]; assert.equal(q.disciplina, null); assert.equal(q.assunto, null); assert.ok(q.avisos.includes("sem disciplina")); });
+test("Q6 p sem fechar não vaza para a alternativa", () => { const q = qs[5]; assert.equal(q.gabarito, "D"); assert.ok(!q.alternativas[0].texto.includes(q.enunciado.slice(0, 20))); });
+test("HTML que não é da extensão lança erro", () => assert.throws(() => extrairHtml("<html><body>oi</body></html>"), /formato não reconhecido/));
