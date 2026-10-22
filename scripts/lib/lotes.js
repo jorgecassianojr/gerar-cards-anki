@@ -1,4 +1,5 @@
 import { existsSync, readdirSync } from "node:fs";
+import path from "node:path";
 
 export const TAMANHO_LOTE = 8;
 
@@ -17,6 +18,14 @@ export function montarLotes(questoes, tamanho = TAMANHO_LOTE) {
   return lotes;
 }
 
+// Devolve só os lotes NOVOS: questões elegíveis ainda não cobertas por lotes que já têm cards.
+export function planejarLotes({ elegiveis, lotesComCards, tamanho = TAMANHO_LOTE }) {
+  const cobertas = new Set(lotesComCards.flatMap((l) => l.ids));
+  const base = Math.max(0, ...lotesComCards.map((l) => l.numero));
+  const novas = elegiveis.filter((q) => !cobertas.has(q.id));
+  return montarLotes(novas, tamanho).map((l) => ({ ...l, numero: base + l.numero }));
+}
+
 export const nomeLote = (numero) => `lote-${String(numero).padStart(2, "0")}`;
 
 export function numerosDeLotes(dirLotes) {
@@ -29,7 +38,7 @@ export function numerosDeLotes(dirLotes) {
 }
 
 export const temCards = (dirLotes, numero) =>
-  existsSync(`${dirLotes}/${nomeLote(numero)}.cards.json`);
+  existsSync(path.join(dirLotes, `${nomeLote(numero)}.cards.json`));
 
 export function lotesPendentes(dirLotes) {
   return numerosDeLotes(dirLotes).filter((n) => !temCards(dirLotes, n));

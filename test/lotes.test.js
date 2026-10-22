@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { montarLotes, lotesPendentes } from "../scripts/lib/lotes.js";
+import { montarLotes, lotesPendentes, planejarLotes } from "../scripts/lib/lotes.js";
 
 test("8 por lote, pulando sem gabarito e já no Anki", () => {
   const qs = Array.from({ length: 19 }, (_, i) => ({
@@ -30,9 +30,38 @@ test("sem questões elegíveis não gera lotes", () => {
 test("lotes pendentes são os sem .cards.json", () => {
   const dir = mkdtempSync(path.join(tmpdir(), "lotes-"));
   for (const f of ["lote-01.json", "lote-01.cards.json", "lote-02.json"]) writeFileSync(path.join(dir, f), "{}");
-  assert.deepEqual(lotesPendentes(dir), [2]);
+  try {
+    assert.deepEqual(lotesPendentes(dir), [2]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("diretório inexistente não tem pendentes", () => {
   assert.deepEqual(lotesPendentes(path.join(tmpdir(), "nao-existe-xyz")), []);
+});
+
+const qsIds = (de, ate) => Array.from({ length: ate - de + 1 }, (_, i) => ({ id: String(de + i), avisos: [] }));
+const ids = (de, ate) => qsIds(de, ate).map((q) => q.id);
+
+test("planejarLotes: 2 lotes mantidos e 19 elegíveis geram só o lote 3 com 17-19", () => {
+  const novos = planejarLotes({ elegiveis: qsIds(1, 19), lotesComCards: [{ numero: 1, ids: ids(1, 8) }, { numero: 2, ids: ids(9, 16) }] });
+  assert.equal(novos.length, 1);
+  assert.equal(novos[0].numero, 3);
+  assert.deepEqual(novos[0].questoes.map((q) => q.id), ids(17, 19));
+});
+
+test("planejarLotes: lote 1 mantido com 1-3 e 6 elegíveis geram o lote 2 com 4-6", () => {
+  const novos = planejarLotes({ elegiveis: qsIds(1, 6), lotesComCards: [{ numero: 1, ids: ids(1, 3) }] });
+  assert.deepEqual(novos.map((l) => l.numero), [2]);
+  assert.deepEqual(novos[0].questoes.map((q) => q.id), ids(4, 6));
+});
+
+test("planejarLotes: nada mantido numera a partir de 1", () => {
+  assert.deepEqual(planejarLotes({ elegiveis: qsIds(1, 3), lotesComCards: [] }).map((l) => l.numero), [1]);
+});
+
+test("planejarLotes: lote mantido no meio não confunde a numeração", () => {
+  const novos = planejarLotes({ elegiveis: qsIds(1, 10), lotesComCards: [{ numero: 4, ids: ids(1, 8) }] });
+  assert.deepEqual(novos.map((l) => l.numero), [5]);
 });

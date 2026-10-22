@@ -2,7 +2,15 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import path from "node:path";
 import { extrairHtml } from "./lib/extrair-html.js";
 import { extrairMarkdown } from "./lib/extrair-md.js";
-import { montarLotes, motivoPulo, nomeLote, numerosDeLotes, temCards, lotesPendentes } from "./lib/lotes.js";
+import { planejarLotes, motivoPulo, nomeLote, numerosDeLotes, temCards, lotesPendentes } from "./lib/lotes.js";
+
+function lerJson(arquivo) {
+  try {
+    return JSON.parse(readFileSync(arquivo, "utf8"));
+  } catch (erro) {
+    return falhar(`JSON inválido em ${arquivo}: ${erro.message}`);
+  }
+}
 
 const falhar = (mensagem) => {
   console.error(mensagem);
@@ -15,7 +23,7 @@ const nomeDoCaderno = (arquivo) =>
 function lerArgs(argv) {
   const args = { arquivo: null, soLotes: null, ate: null };
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--so-lotes") args.soLotes = argv[++i];
+    if (argv[i] === "--so-lotes") args.soLotes = argv[++i] ?? falhar("--so-lotes exige o caminho de um questoes.json");
     else if (argv[i] === "--ate") args.ate = Number(argv[++i]);
     else args.arquivo = argv[i];
   }
@@ -36,14 +44,23 @@ function lerQuestoes(arquivo) {
   return ext === ".html" ? extrairHtml(texto) : extrairMarkdown(texto);
 }
 
-function gravarLotes(dirLotes, lotes) {
+function lerLotesComCards(dirLotes) {
+  return numerosDeLotes(dirLotes)
+    .filter((n) => temCards(dirLotes, n))
+    .map((n) => {
+      const lote = lerJson(path.join(dirLotes, `${nomeLote(n)}.json`));
+      return { numero: n, ids: lote.questoes.map((q) => q.id) };
+    });
+}
+
+function gravarLotes(dirLotes, elegiveis) {
   mkdirSync(dirLotes, { recursive: true });
-  for (const lote of lotes) {
-    if (temCards(dirLotes, lote.numero)) continue;
-    writeFileSync(path.join(dirLotes, `${nomeLote(lote.numero)}.json`), JSON.stringify(lote, null, 2));
-  }
+  const mantidos = lerLotesComCards(dirLotes);
   for (const n of numerosDeLotes(dirLotes)) {
-    if (n > lotes.length && !temCards(dirLotes, n)) rmSync(path.join(dirLotes, `${nomeLote(n)}.json`));
+    if (!temCards(dirLotes, n)) rmSync(path.join(dirLotes, `${nomeLote(n)}.json`));
+  }
+  for (const lote of planejarLotes({ elegiveis, lotesComCards: mantidos })) {
+    writeFileSync(path.join(dirLotes, `${nomeLote(lote.numero)}.json`), JSON.stringify(lote, null, 2));
   }
 }
 
@@ -60,7 +77,7 @@ let questoes;
 let dirBase;
 if (soLotes) {
   if (!existsSync(soLotes)) falhar(`arquivo não encontrado: ${soLotes}`);
-  questoes = JSON.parse(readFileSync(soLotes, "utf8"));
+  questoes = lerJson(soLotes);
   dirBase = path.dirname(soLotes);
 } else {
   questoes = lerQuestoes(arquivo);
@@ -70,8 +87,6 @@ if (soLotes) {
 }
 
 const dirLotes = path.join(dirBase, "lotes");
-const todos = montarLotes(questoes);
-const elegiveis = todos.flatMap((l) => l.questoes);
-const lotes = ate === null ? todos : montarLotes(elegiveis.slice(0, ate));
-gravarLotes(dirLotes, lotes);
+const elegiveis = questoes.filter((q) => motivoPulo(q) === null);
+gravarLotes(dirLotes, ate === null ? elegiveis : elegiveis.slice(0, ate));
 console.log(resumo(questoes, dirLotes));

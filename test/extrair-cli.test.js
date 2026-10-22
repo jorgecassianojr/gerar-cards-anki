@@ -1,7 +1,7 @@
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, statSync, existsSync, copyFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, statSync, existsSync, copyFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,8 +9,12 @@ import { fileURLToPath } from "node:url";
 const script = fileURLToPath(new URL("../scripts/extrair.js", import.meta.url));
 const fixture = fileURLToPath(new URL("./fixtures/caderno.html", import.meta.url));
 
+const criados = [];
+after(() => criados.forEach((d) => rmSync(d, { recursive: true, force: true })));
+
 function novoCwd() {
   const dir = mkdtempSync(path.join(tmpdir(), "extrair-"));
+  criados.push(dir);
   copyFileSync(fixture, path.join(dir, "caderno.html"));
   return dir;
 }
@@ -85,4 +89,28 @@ test("extensão desconhecida e arquivo ausente saem com código 2", () => {
   assert.match(r1.stderr, /extensão não suportada: use \.html, \.md ou \.pdf/);
   const r2 = spawnSync(process.execPath, [script, "nada.html"], { cwd, encoding: "utf8" });
   assert.equal(r2.status, 2);
+});
+
+test("retomada: --ate 3, lote 1 com cards, rodar sem --ate cria lote 2 com o restante", () => {
+  const cwd = novoCwd();
+  rodar(cwd, "caderno.html", "--ate", "3");
+  const lotes = path.join(cwd, "trabalho", "caderno", "lotes");
+  writeFileSync(path.join(lotes, "lote-01.cards.json"), "[]");
+  const antes = readFileSync(path.join(lotes, "lote-01.json"), "utf8");
+  const saida = rodar(cwd, "caderno.html");
+  assert.equal(readFileSync(path.join(lotes, "lote-01.json"), "utf8"), antes);
+  assert.equal(lerJson(lotes, "lote-01.json").questoes.length, 3);
+  assert.equal(lerJson(lotes, "lote-02.json").questoes.length, 3);
+  assert.match(saida, /2 lotes, 1 pendentes/);
+});
+
+test("--so-lotes sem valor ou com JSON inválido sai com código 2 sem stack trace", () => {
+  const cwd = novoCwd();
+  const r1 = spawnSync(process.execPath, [script, "--so-lotes"], { cwd, encoding: "utf8" });
+  assert.equal(r1.status, 2);
+  writeFileSync(path.join(cwd, "ruim.json"), "{nao e json");
+  const r2 = spawnSync(process.execPath, [script, "--so-lotes", "ruim.json"], { cwd, encoding: "utf8" });
+  assert.equal(r2.status, 2);
+  assert.match(r2.stderr, /JSON inválido/);
+  assert.doesNotMatch(r2.stderr, /at .*.js:d+/);
 });
