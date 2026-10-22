@@ -2,6 +2,7 @@
 // Sem DOM: recorta pelos marcadores fixos do renderer (src/render/html.js da extensão),
 // sem depender de divs balanceadas (o HTML do TEC tem <p> sem fechar).
 import { htmlParaTexto, contarImagens } from "./html-texto.js";
+import { tipoPorAlternativas } from "./tipo-questao.js";
 
 const INICIO_QUESTAO = '<div class="questao">';
 const INICIO_ALTERNATIVAS = '<ul class="questao-enunciado-alternativas">';
@@ -10,7 +11,6 @@ const CLASSE_TEXTO = 'class="questao-enunciado-texto';
 const CLASSE_ALT_TEXTO = 'class="questao-enunciado-alternativa-texto';
 const INICIO_ALTERNATIVA = /<li(?: class="(correcao|erro)")?>\s*<label class="questao-enunciado-alternativa\b/g;
 const TAG_GABARITO = /<span class="ec-tag-[^"]*">[\s\S]*?<\/span>/g;
-const TEXTO_CERTO_ERRADO = { C: "certo", E: "errado" };
 
 /** Conteúdo após o `>` da tag que contém `marcador`, a partir de `desde`; null se não houver. */
 function conteudoApos(texto, marcador, desde = 0) {
@@ -88,18 +88,6 @@ function lerComentario(bloco) {
   const trecho = bloco.slice(inicio, fimArtigo > inicio ? fimArtigo : bloco.length);
   const conteudo = (conteudoApos(trecho, CLASSE_TEXTO) ?? "").replace(/(\s*<\/div>){1,2}\s*$/, "");
   return htmlParaTexto(conteudo) || null;
-}
-
-function normalizar(texto) {
-  return texto.normalize("NFD").replace(/\p{M}/gu, "").trim().replace(/\.$/, "").toLowerCase();
-}
-
-// Certo/errado só quando as letras são C/E E os textos são "Certo"/"Errado": uma múltipla
-// escolha pode exibir apenas as alternativas C e E.
-function tipoPorAlternativas(alternativas) {
-  const ehCertoErrado = alternativas.length > 0 &&
-    alternativas.every((a) => TEXTO_CERTO_ERRADO[a.letra] === normalizar(a.texto));
-  return ehCertoErrado ? "certo_errado" : "multipla";
 }
 
 function extrairQuestao(bloco) {
