@@ -221,6 +221,26 @@ test("pergunta faz referência à questão", () => {
   }
 });
 
+test("referência só por palavra inteira: termos jurídicos legítimos passam", () => {
+  assert.deepEqual(comCard(aberta({ pergunta: "Qual a pena alternativa prevista para o crime?" }), 1), []);
+  assert.deepEqual(comCard(certoErrado({ pergunta: "Uma questão de ordem suspende o julgamento." })), []);
+  assert.deepEqual(comCard(aberta({ pergunta: "O que é questão prejudicial?" }), 1), []);
+});
+
+test("referência é pega com espaço não separável e caixa diferente", () => {
+  exigeUnico(comCard(aberta({ pergunta: "Conforme a  Alternativa C, qual o prazo?" }), 1), /^pergunta faz referência à questão: "a alternativa"/);
+  exigeUnico(comCard(aberta({ pergunta: "Conforme a alternativa C, qual o prazo?" }), 1), /^pergunta faz referência à questão/);
+});
+
+test("marcação: <B> maiúsculo, <br /> e entidades escapadas são aceitos", () => {
+  assert.deepEqual(comCard(certoErrado({ explicacao: "<B>a</B> x<br />y" })), []);
+  assert.deepEqual(comCard(certoErrado({ explicacao: "&lt;span&gt; é texto" })), []);
+});
+
+test("tag sem fechar: td dentro de tabela", () => {
+  exigeUnico(comCard(certoErrado({ explicacao: "<table><tr><td>x</tr></table>" })), /^tag sem fechar em explicacao: td/);
+});
+
 test("baralho fora da lista", () => {
   const cards = cardsValido();
   cards.questoes[0].baralho = "Outro";

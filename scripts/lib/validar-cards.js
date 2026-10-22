@@ -3,6 +3,14 @@ import { TAGS_PERMITIDAS, MARCAS } from "./marcacao.js";
 // Frases que fazem a pergunta depender do enunciado da questão original.
 export const FRASES_DE_REFERENCIA = ["a questão", "a alternativa", "o item acima", "como vimos", "desta questão"];
 
+const escaparRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Frase inteira: "uma questão" e "pena alternativa" não contam.
+const REGEX_REFERENCIA = FRASES_DE_REFERENCIA.map((frase) => [
+  frase,
+  new RegExp(`(?<![\\p{L}\\p{N}])${escaparRegex(frase)}(?![\\p{L}\\p{N}])`, "iu"),
+]);
+const normalizarEspacos = (s) => s.replace(/[\s ]+/g, " ");
+
 const TIPOS = ["certo_errado", "aberta"];
 const CAMPOS = ["pergunta", "resposta", "explicacao"];
 const MIN_CARDS = 2;
@@ -59,8 +67,8 @@ function problemasDoCampo(card, campo, texto) {
   if (trecho !== null) achados.push(`marcação proibida em ${campo}: ${trecho}`);
   for (const tag of tagsSemFechar(valor)) achados.push(`tag sem fechar em ${campo}: ${tag}`);
   if (campo === "pergunta") {
-    const plano = texto(valor).toLowerCase();
-    const frase = FRASES_DE_REFERENCIA.find((f) => plano.includes(f));
+    const plano = normalizarEspacos(texto(valor));
+    const frase = REGEX_REFERENCIA.find(([, re]) => re.test(plano))?.[0];
     if (frase) achados.push(`pergunta faz referência à questão: "${frase}"`);
   }
   return achados;
