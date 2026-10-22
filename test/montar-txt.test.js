@@ -1,0 +1,125 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { extrairHtml } from "../scripts/lib/extrair-html.js";
+import { montarTxt } from "../scripts/lib/montar-txt.js";
+import { CABECALHO_ANKI, lerTxtAnki } from "../scripts/lib/csv-anki.js";
+import { motivoPulo } from "../scripts/lib/lotes.js";
+
+const aqui = path.dirname(fileURLToPath(import.meta.url));
+const script = path.join(aqui, "..", "scripts", "montar.js");
+const BARALHOS = ["TI", "Direito Administrativo"];
+const SPAN_ERRADO = '<span style="color: rgb(231, 76, 60);"><b><strike>x</strike></b></span>';
+
+const todas = extrairHtml(readFileSync(path.join(aqui, "fixtures", "caderno.html"), "utf8"));
+const elegiveis = todas.filter((q) => motivoPulo(q) === null);
+const lotes = [{ numero: 1, questoes: elegiveis }];
+
+const card = (tipo, pergunta, resposta, explicacao) => ({ tipo, pergunta, resposta, explicacao });
+function cardsDe(q) {
+  const lista = q.numero === 1
+    ? [card("certo_errado", "A topologia em anel é redundante.", "Errado", "Falso: <errado>x</errado> e \"aspas\"\ncom quebra."),
+       card("aberta", "Qual topologia usa nó central?", "Estrela", "O hub concentra.")]
+    : [card("certo_errado", `Afirmação ${q.numero}.`, "Certo", "Explicação."), card("aberta", `Pergunta ${q.numero}?`, "Resposta.", "Explicação.")];
+  return { id: q.id, numero: q.numero, baralho: q.numero === 1 ? "TI" : "", cards: lista };
+}
+const arquivoCards = { questoes: elegiveis.map(cardsDe) };
+const cards = new Map([[1, arquivoCards]]);
+
+const gerar = () => montarTxt({ questoes: todas, cards, lotes, baralhos: BARALHOS });
+
+test("txt começa com o cabeçalho e tem uma linha por card", () => {
+  const { txt, totais } = gerar();
+  assert.ok(txt.startsWith(CABECALHO_ANKI));
+  const linhas = lerTxtAnki(txt);
+  assert.equal(linhas.length, elegiveis.length * 2);
+  assert.equal(totais.cards, linhas.length);
+  assert.equal(totais.certoErrado, elegiveis.length);
+  assert.equal(totais.aberta, elegiveis.length);
+  assert.equal(totais.questoes, elegiveis.length);
+});
+
+test("Q1 tem baralho e etiqueta; Q5 sem disciplina fica vazia", () => {
+  const linhas = lerTxtAnki(gerar().txt);
+  const q1 = linhas[0];
+  assert.equal(q1[4], "TI");
+  assert.equal(q1[5], "TI_-_Redes_de_Computadores::Topologias_de_Redes");
+  const q5 = linhas[elegiveis.findIndex((q) => q.id === "1005") * 2];
+  assert.equal(q5[4], "");
+  assert.equal(q5[5], "");
+});
+
+test("marcação vira span, sem TAB nem quebra reais nos campos", () => {
+  const { txt } = gerar();
+  assert.ok(lerTxtAnki(txt)[0][2].includes(SPAN_ERRADO));
+  assert.ok(lerTxtAnki(txt)[0][2].includes("&quot;aspas&quot;<br>com quebra."));
+  for (const linha of txt.slice(CABECALHO_ANKI.length).split("\n").filter(Boolean)) {
+    assert.equal(linha.split("\t").length, 6);
+  }
+});
+
+test("totais de puladas e relatório", () => {
+  const { totais, relatorio } = gerar();
+  assert.deepEqual(totais.puladas.semGabarito, ["1003"]);
+  assert.deepEqual(totais.puladas.jaNoAnki, []);
+  assert.deepEqual(totais.porBaralho, { TI: 10, "": 2 });
+  assert.match(relatorio, /#1003/);
+  assert.match(relatorio, /Duplicatas: ignorar/);
+  assert.match(relatorio, /Card Certo\/Errado/);
+  assert.match(relatorio, /## Cards por baralho/);
+  assert.match(relatorio, /## Questões com imagem omitida/);
+});
+
+test("jaNoAnki e imagem omitida entram nos totais", () => {
+  const marcadas = todas.map((q) => (q.id === "1002" ? { ...q, jaNoAnki: true } : q.id === "1004" ? { ...q, imagensOmitidas: 2 } : q));
+  const restantes = elegiveis.filter((q) => q.id !== "1002");
+  const { totais, relatorio } = montarTxt({
+    questoes: marcadas,
+    cards: new Map([[1, { questoes: restantes.map(cardsDe) }]]),
+    lotes: [{ numero: 1, questoes: restantes }],
+    baralhos: BARALHOS,
+  });
+  assert.deepEqual(totais.puladas.jaNoAnki, ["1002"]);
+  assert.deepEqual(totais.puladas.imagem, ["1004"]);
+  assert.match(relatorio, /#1004/);
+});
+
+function novoTrabalho(cardsJson) {
+  const cwd = mkdtempSync(path.join(tmpdir(), "montar-"));
+  const lotesDir = path.join(cwd, "trabalho", "c1", "lotes");
+  mkdirSync(lotesDir, { recursive: true });
+  writeFileSync(path.join(cwd, "trabalho", "c1", "questoes.json"), JSON.stringify(todas));
+  writeFileSync(path.join(lotesDir, "lote-01.json"), JSON.stringify(lotes[0]));
+  writeFileSync(path.join(lotesDir, "lote-01.cards.json"), JSON.stringify(cardsJson));
+  return cwd;
+}
+const rodar = (cwd, ...args) => spawnSync(process.execPath, [script, ...args], {
+  cwd, encoding: "utf8", env: { ...process.env, ANKI_CONFIG_DIR: undefined },
+});
+
+test("CLI: cards válidos geram TXT e relatório", () => {
+  const cwd = novoTrabalho({ questoes: elegiveis.map((q) => ({ ...cardsDe(q), baralho: "TI" })) });
+  const r = rodar(cwd, path.join("trabalho", "c1"));
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /saida\/c1-cards\.txt: 12 cards de 6 questões/);
+  const txt = readFileSync(path.join(cwd, "saida", "c1-cards.txt"));
+  assert.ok(txt.subarray(0, 4).toString() === "#sep");
+  assert.ok(!txt.includes("\r"));
+  assert.ok(existsSync(path.join(cwd, "saida", "c1-relatorio.md")));
+});
+
+test("CLI: cards inválidos saem com 1 sem gravar", () => {
+  const cwd = novoTrabalho({ questoes: [] });
+  const r = rodar(cwd, path.join("trabalho", "c1"));
+  assert.equal(r.status, 1);
+  assert.ok(!existsSync(path.join(cwd, "saida")));
+});
+
+test("CLI: diretório ausente sai com 2", () => {
+  const cwd = mkdtempSync(path.join(tmpdir(), "montar-"));
+  assert.equal(rodar(cwd, "trabalho/nada").status, 2);
+});

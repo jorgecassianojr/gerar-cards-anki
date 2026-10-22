@@ -1,0 +1,102 @@
+import { marcacaoParaHtml } from "./marcacao.js";
+import { etiquetaAssunto } from "./etiqueta.js";
+import { escolherBaralho } from "./baralho.js";
+import { CABECALHO_ANKI, linhaAnki } from "./csv-anki.js";
+
+const chave = (q) => ((q?.id ?? null) !== null ? `id:${q.id}` : `n:${q?.numero}`);
+const rotulo = (q) => ((q.id ?? null) !== null ? String(q.id) : String(q.numero));
+const referencia = (q) => (q.link ? `[#${rotulo(q)}](${q.link})` : `#${rotulo(q)}`);
+
+const BLOCO_IMPORTACAO = [
+  "## Como importar no Anki",
+  "",
+  "1. No Anki, abra `Arquivo > Importar` e selecione o arquivo `-cards.txt`.",
+  "2. Confira: tipo de nota `Card Certo/Errado`, separador Tab, \"Permitir HTML nos campos\" ligado, `Duplicatas: ignorar`.",
+  "3. Baralho e etiquetas vêm das colunas 5 e 6 (o baralho da tela só vale para linhas com a coluna vazia).",
+  "4. Confira a prévia e, depois de importar, abra um card.",
+];
+
+function listaPorMotivo(titulo, questoes) {
+  return [`**${titulo}:** ${questoes.length === 0 ? "nenhuma" : ""}`.trimEnd(), ...questoes.map((q) => `- ${referencia(q)}`)];
+}
+
+function montarRelatorio({ nome, totalCaderno, geradas, totais, puladas, imagem }) {
+  const baralhos = Object.entries(totais.porBaralho);
+  return [
+    `# Relatório — ${nome}`,
+    "",
+    `- Questões no caderno: ${totalCaderno}`,
+    `- Questões geradas: ${totais.questoes}`,
+    `- Cards: ${totais.cards}`,
+    `- Certo/Errado: ${totais.certoErrado}`,
+    `- Abertas: ${totais.aberta}`,
+    "",
+    "## Cards por baralho",
+    "",
+    "| Baralho | Cards |",
+    "| --- | ---: |",
+    ...baralhos.map(([b, n]) => `| ${b === "" ? "(sem baralho)" : b} | ${n} |`),
+    "",
+    "## Questões puladas",
+    "",
+    ...listaPorMotivo("Sem gabarito", puladas.semGabarito),
+    "",
+    ...listaPorMotivo("Já no Anki", puladas.jaNoAnki),
+    "",
+    "## Questões com imagem omitida",
+    "",
+    "Geradas, mas confira o enunciado original no TEC:",
+    "",
+    ...(imagem.length === 0 ? ["nenhuma"] : imagem.map((q) => `- ${referencia(q)}`)),
+    "",
+    ...BLOCO_IMPORTACAO,
+    "",
+  ].join("\n");
+}
+
+export function montarTxt({ questoes, cards, lotes, baralhos, nome = "caderno" }) {
+  const porChave = new Map(questoes.map((q) => [chave(q), q]));
+  const linhas = [];
+  const geradas = [];
+  const totais = { questoes: 0, cards: 0, certoErrado: 0, aberta: 0, porBaralho: {} };
+
+  for (const lote of [...lotes].sort((a, b) => a.numero - b.numero)) {
+    const doLote = cards.get(lote.numero)?.questoes ?? [];
+    const cardsPorChave = new Map(doLote.map((c) => [chave(c), c]));
+    for (const entrada of lote.questoes) {
+      const dados = cardsPorChave.get(chave(entrada));
+      if (!dados) continue;
+      const questao = porChave.get(chave(entrada)) ?? entrada;
+      const baralho = escolherBaralho(questao.disciplina, dados.baralho, baralhos);
+      const etiqueta = etiquetaAssunto(questao.disciplina, questao.assunto);
+      geradas.push(questao);
+      totais.questoes++;
+      for (const c of dados.cards) {
+        linhas.push(linhaAnki([
+          marcacaoParaHtml(c.pergunta), marcacaoParaHtml(c.resposta), marcacaoParaHtml(c.explicacao),
+          questao.link ?? "", baralho, etiqueta,
+        ]));
+        totais.cards++;
+        if (c.tipo === "certo_errado") totais.certoErrado++;
+        else totais.aberta++;
+        totais.porBaralho[baralho] = (totais.porBaralho[baralho] ?? 0) + 1;
+      }
+    }
+  }
+
+  const semGabarito = questoes.filter((q) => (q.avisos ?? []).includes("sem gabarito"));
+  const jaNoAnki = questoes.filter((q) => q.jaNoAnki === true);
+  const imagem = geradas.filter((q) => (q.imagensOmitidas ?? 0) > 0);
+  const ids = (lista) => lista.map(rotulo);
+  const puladas = { semGabarito: ids(semGabarito), jaNoAnki: ids(jaNoAnki), imagem: ids(imagem) };
+
+  const relatorio = montarRelatorio({
+    nome,
+    totalCaderno: questoes.length,
+    totais,
+    puladas: { semGabarito, jaNoAnki },
+    imagem,
+  });
+  const txt = CABECALHO_ANKI + linhas.map((l) => `${l}\n`).join("");
+  return { txt, relatorio, totais: { ...totais, puladas } };
+}
