@@ -40,7 +40,7 @@ O resultado fica em `saida/`:
 
 ### Testar num baralho antes
 
-O arquivo começa com a linha `#deck column:5`, então o Anki lê o baralho de cada nota na coluna 5 e ignora o baralho escolhido na tela de importação. Para ver o visual sem misturar com os baralhos de verdade:
+Antes de montar o arquivo, o `/gerar-cards` pergunta se você quer um **baralho de teste** (para conferir o visual) ou o **baralho final**. O arquivo começa com a linha `#deck column:5`, então o Anki lê o baralho de cada nota na coluna 5 e ignora o baralho escolhido na tela de importação. O comando que a skill usa no modo teste é:
 
 ```
 node scripts/montar.js trabalho/<nome> --baralho "Teste"

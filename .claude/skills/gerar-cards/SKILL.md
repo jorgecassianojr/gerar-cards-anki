@@ -58,18 +58,21 @@ Mantenha no máximo 4 subagentes rodando ao mesmo tempo: dispare 4 juntos, e cad
 
 ## 6. Montar e entregar
 
-1. Rode `node scripts/montar.js trabalho/<nome>`. Ele grava `saida/<nome>-cards.txt` e `saida/<nome>-relatorio.md` e imprime `saida/<nome>-cards.txt: N cards de M questões`.
+1. Antes de montar, pergunte ao aluno (com a ferramenta de pergunta, uma única pergunta): **"Baralho de teste ou baralho final?"** Opções: (a) *Baralho de teste*, para ele conferir o visual no Anki primeiro, perguntando o nome do baralho (padrão `Teste`); (b) *Baralho final*, cada card vai para o baralho da disciplina. Espere a resposta.
+   - Teste: rode `node scripts/montar.js trabalho/<nome> --baralho "<nome do baralho de teste>"`. Avise que todas as linhas levam esse baralho e que, depois de conferir, ele apaga as notas de teste no Anki e pede o arquivo final (você roda de novo sem `--baralho`, sem gerar cards de novo: os `.cards.json` continuam em `trabalho/`).
+   - Final: rode `node scripts/montar.js trabalho/<nome>`.
+   Os dois gravam `saida/<nome>-cards.txt` e `saida/<nome>-relatorio.md` e imprimem `saida/<nome>-cards.txt: N cards de M questões`.
 2. Leia `saida/<nome>-relatorio.md` e entregue ao aluno: o caminho completo do `.txt`, um resumo curto do relatório (cards gerados, questões puladas e por quê, avisos, o que você corrigiu à mão, se houve) e estes lembretes de importação:
    - No Anki: Arquivo > Importar, escolha o `.txt`.
    - Confira o tipo de nota (`Card Certo/Errado`), o separador (TAB) e se "Permitir HTML nos campos" está marcado.
    - Em "Duplicatas", escolha ignorar. Baralho e etiqueta já vêm no arquivo.
-   - Para testar o visual antes: `node scripts/montar.js trabalho/<nome> --baralho "Teste"` (depois o aluno apaga as notas de teste, você roda de novo `node scripts/montar.js trabalho/<nome>` sem `--baralho` para regravar o arquivo normal e ele importa esse arquivo).
+   - Se foi baralho de teste: lembre que o arquivo é só para conferir o visual; quando ele aprovar, apaga as notas de teste no Anki e você gera o arquivo final com `node scripts/montar.js trabalho/<nome>` (sem `--baralho`).
 3. Se o arquivo era PDF, recomende exportar HTML ou MD da próxima vez.
 
 ## Modo `--amostra`
 
 Execute os passos 1 a 6; as únicas diferenças são o reagrupamento `--so-lotes --ate 4` depois do `ja-no-anki` (passo 2) e a apresentação no chat ao final. A sequência é: `node scripts/extrair.js "<arquivo>"`, `node scripts/ja-no-anki.js trabalho/<nome>`, `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json --ate 4`, subagente do lote, `validar`, `montar`. Assim o aluno também pode importar o `.txt` da amostra num baralho de teste e ver o visual.
 
-Em vez da entrega do passo 6, mostre os cards no chat, como texto: para cada questão, `#id` (ou o número, sem id) e a essência das alternativas em uma linha; depois, para cada card, tipo, pergunta, resposta e explicação, com a marcação como está. Termine com o caminho do `.txt` da amostra e com a frase: depois da aprovação, a sessão apaga `trabalho/<nome>/` e `saida/<nome>-*` e roda o comando completo (`/gerar-cards "<arquivo>"`).
+No modo amostra a pergunta do passo 6.1 vale igual (teste ou final). Em vez da entrega do passo 6.2, mostre os cards no chat, como texto: para cada questão, `#id` (ou o número, sem id) e a essência das alternativas em uma linha; depois, para cada card, tipo, pergunta, resposta e explicação, com a marcação como está. Termine com o caminho do `.txt` da amostra e com a frase: depois da aprovação, a sessão apaga `trabalho/<nome>/` e `saida/<nome>-*` e roda o comando completo (`/gerar-cards "<arquivo>"`).
 
 Só apague depois de perguntar ao aluno e ele aprovar; nunca apague sem perguntar. Se ele pedir ajustes, aplique-os em `prompt/regras-cards.md`, com um commit próprio, antes da rodada completa.
