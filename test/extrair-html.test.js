@@ -14,4 +14,14 @@ test("Q4 tabela e imagem", () => { const q = qs[3]; assert.ok(q.enunciado.includ
 test("Q5 sem disciplina", () => { const q = qs[4]; assert.equal(q.disciplina, null); assert.equal(q.assunto, null); assert.ok(q.avisos.includes("sem disciplina")); });
 test("Q6 p sem fechar não vaza para a alternativa", () => { const q = qs[5]; assert.equal(q.gabarito, "D"); assert.ok(!q.alternativas[0].texto.includes(q.enunciado.slice(0, 20))); });
 test("Q7 múltipla escolha com letras C e E não é certo_errado", () => { const q = qs[6]; assert.equal(q.tipo, "multipla"); assert.equal(q.gabarito, "C"); assert.equal(q.armadilha, "E"); });
+test("formato antigo, sem atributos depois da classe, continua lido", () => {
+  const antigo = html
+    .replace(/<div class="questao"[^>]*>/g, '<div class="questao">')
+    .replace(/<ul class="questao-enunciado-alternativas"[^>]*>/g, '<ul class="questao-enunciado-alternativas">')
+    .replace(/<div class="ec-comentario"[^>]*>/g, '<div class="ec-comentario">');
+  const q = extrairHtml(antigo);
+  assert.equal(q.length, 7);
+  assert.equal(q[0].gabarito, "B");
+  assert.equal(q[1].comentario, "ERRADO. Texto do professor.");
+});
 test("HTML que não é da extensão lança erro", () => assert.throws(() => extrairHtml("<html><body>oi</body></html>"), /formato não reconhecido/));

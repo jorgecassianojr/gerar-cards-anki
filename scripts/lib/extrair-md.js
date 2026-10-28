@@ -8,7 +8,8 @@ const TITULO_SECAO = /^### (Enunciado|Alternativas|Comentário do professor)\b.*
 const LINK_QUESTAO = /\[#(\d+)\]\(([^)\s]*)\)/;
 const GABARITO_FRASE = /tem gabarito \*\*([A-Z])\*\*/;
 const ITEM_ALTERNATIVA = /^- \*\*([A-Z])\)\*\*\s?(.*)$/;
-const TAG_GABARITO = /\s*\(gabarito (correto ✓|incorreto ✗)\)\s*$/;
+// Depois da tag pode vir a etiqueta da resposta do aluno: " — sua resposta — errou".
+const TAG_GABARITO = /\s*\(gabarito (correto ✓|incorreto ✗)\)(?: — .*)?\s*$/;
 const MARCADOR_IMAGEM = /\[imagem(?:[^\]\\]|\\.)*\](?:\([^)]*\))?/g;
 const SEPARADOR_TABELA = /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$/;
 const LINHA_TABELA = /^\s*\|.*\|\s*$/;

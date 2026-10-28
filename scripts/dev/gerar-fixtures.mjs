@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const RAIZ_EXTENSAO = "C:/Claude-Code/extensao-tec/src/render/";
+const RAIZ_EXTENSAO = "C:/Claude-Code/extensao-tec/extensao-chrome/src/render/";
 const { renderHtmlDocument } = await import(pathToFileURL(RAIZ_EXTENSAO + "html.js").href);
 const { renderMarkdownDocument } = await import(pathToFileURL(RAIZ_EXTENSAO + "markdown.js").href);
 
@@ -13,7 +13,7 @@ const questoes = JSON.parse(readFileSync(new URL("questoes-sinteticas.json", pas
 const info = {
   titulo: "Caderno sintético",
   dataExport: "2026-10-22",
-  modo: "erradas-duvidas",
+  modo: "ultima-resolucao",
   escopo: "erradas-duvidas",
 };
 

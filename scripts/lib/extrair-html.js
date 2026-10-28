@@ -4,9 +4,11 @@
 import { htmlParaTexto, contarImagens } from "./html-texto.js";
 import { tipoPorAlternativas } from "./tipo-questao.js";
 
-const INICIO_QUESTAO = '<div class="questao">';
-const INICIO_ALTERNATIVAS = '<ul class="questao-enunciado-alternativas">';
-const INICIO_COMENTARIO = '<div class="ec-comentario">';
+// Marcadores sem o ">": a extensão passou a escrever atributos depois da classe
+// (id, data-id, data-numero, data-busca). As aspas fecham a classe exata.
+const INICIO_QUESTAO = /<div class="questao"[\s>]/g;
+const INICIO_ALTERNATIVAS = '<ul class="questao-enunciado-alternativas"';
+const INICIO_COMENTARIO = '<div class="ec-comentario"';
 const CLASSE_TEXTO = 'class="questao-enunciado-texto';
 const CLASSE_ALT_TEXTO = 'class="questao-enunciado-alternativa-texto';
 const INICIO_ALTERNATIVA = /<li(?: class="(correcao|erro)")?>\s*<label class="questao-enunciado-alternativa\b/g;
@@ -21,16 +23,12 @@ function conteudoApos(texto, marcador, desde = 0) {
 }
 
 function recortarQuestoes(html) {
-  const blocos = [];
-  let i = html.indexOf(INICIO_QUESTAO);
-  while (i >= 0) {
-    const proximo = html.indexOf(INICIO_QUESTAO, i + INICIO_QUESTAO.length);
+  const inicios = [...html.matchAll(INICIO_QUESTAO)].map((m) => m.index);
+  return inicios.map((i, k) => {
     const fimBody = html.indexOf("</body>", i);
-    const fim = proximo >= 0 ? proximo : fimBody >= 0 ? fimBody : html.length;
-    blocos.push(html.slice(i, fim));
-    i = proximo;
-  }
-  return blocos;
+    const fim = inicios[k + 1] ?? (fimBody >= 0 ? fimBody : html.length);
+    return html.slice(i, fim);
+  });
 }
 
 function lerCabecalho(bloco) {
