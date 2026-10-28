@@ -281,6 +281,23 @@ test("pergunta duplicada no caderno, entre lotes, na segunda ocorrência", () =>
   assert.equal(p[0].questao, "300");
 });
 
+test("pergunta repete card existente da questão (igual ou quase igual)", () => {
+  const existentes = [{ origem: "anki", pergunta: "<b>Pergunta</b> CE 100", resposta: "Certo", explicacao: "x" }];
+  const p = validarCaderno(entrada(cardsValido(), {
+    lotes: [{ numero: 1, questoes: [{ id: "100", numero: 1, cardsExistentes: existentes, maisCards: true }, { id: "200", numero: 2 }] }],
+  }));
+  exigeUnico(p, /^pergunta repete card existente/);
+  assert.equal(p[0].questao, "100");
+});
+
+test("card existente de outra questão ou sobre outro ponto não é problema", () => {
+  const existentes = [{ origem: "anki", pergunta: "Qual é a pena do crime de peculato?", resposta: "x", explicacao: "x" }];
+  const p = validarCaderno(entrada(cardsValido(), {
+    lotes: [{ numero: 1, questoes: [{ id: "100", numero: 1, cardsExistentes: existentes, maisCards: true }, { id: "200", numero: 2, cardsExistentes: [{ origem: "anki", pergunta: "Pergunta CE 100." }] }] }],
+  }));
+  assert.deepEqual(p, []);
+});
+
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const criados = [];

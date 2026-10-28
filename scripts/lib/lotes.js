@@ -5,9 +5,16 @@ export const TAMANHO_LOTE = 8;
 
 export const chaveQuestao = (q) => q.id ?? `n:${q.numero}`;
 
+// Id do TEC: o campo id ou, sem ele, o número no fim do link /questoes/<n>.
+export const idDaQuestao = (q) => {
+  const id = q.id ?? /\/questoes\/(\d+)/.exec(q.link ?? "")?.[1] ?? null;
+  return id === null ? null : String(id);
+};
+
+// Questão que já tem cards só volta a gerar quando o aluno pediu mais (maisCards).
 export const motivoPulo = (q) => {
   if ((q.avisos ?? []).includes("sem gabarito")) return "sem gabarito";
-  if (q.jaNoAnki === true) return "já no Anki";
+  if ((q.cardsExistentes ?? []).length > 0 && q.maisCards !== true) return "já tem cards";
   return null;
 };
 

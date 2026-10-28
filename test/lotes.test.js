@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { montarLotes, lotesPendentes, planejarLotes } from "../scripts/lib/lotes.js";
+import { montarLotes, lotesPendentes, planejarLotes, motivoPulo, idDaQuestao } from "../scripts/lib/lotes.js";
 
-test("8 por lote, pulando sem gabarito e já no Anki", () => {
+test("8 por lote, pulando sem gabarito e já com cards", () => {
   const qs = Array.from({ length: 19 }, (_, i) => ({
     id: String(i), avisos: [],
     ...(i === 3 ? { avisos: ["sem gabarito"] } : {}),
-    ...(i === 5 ? { jaNoAnki: true } : {}),
+    ...(i === 5 ? { cardsExistentes: [{ origem: "anki", pergunta: "P." }] } : {}),
   }));
   const lotes = montarLotes(qs);
   assert.deepEqual(lotes.map(l => l.questoes.length), [8, 8, 1]);
@@ -73,4 +73,23 @@ test("planejarLotes: chave por número quando id é null não dá cobertura a ou
   });
   assert.deepEqual(novos.map((l) => l.numero), [2]);
   assert.deepEqual(novos[0].questoes.map((q) => q.numero), [3, 4]);
+});
+
+test("motivoPulo: questão com cards existentes só entra com maisCards", () => {
+  const existente = [{ origem: "anki", pergunta: "P." }];
+  assert.equal(motivoPulo({ id: "1", avisos: [], cardsExistentes: existente }), "já tem cards");
+  assert.equal(motivoPulo({ id: "1", avisos: [], cardsExistentes: existente, maisCards: true }), null);
+  assert.equal(motivoPulo({ id: "1", avisos: [], cardsExistentes: [] }), null);
+  assert.equal(motivoPulo({ id: "1", avisos: ["sem gabarito"], cardsExistentes: existente, maisCards: true }), "sem gabarito");
+});
+
+test("idDaQuestao: usa o id, senão o número do link, senão null", () => {
+  assert.equal(idDaQuestao({ id: "3989935", link: null }), "3989935");
+  assert.equal(idDaQuestao({ id: null, link: "https://www.tecconcursos.com.br/questoes/1975582?x=1" }), "1975582");
+  assert.equal(idDaQuestao({ id: null, link: null }), null);
+  assert.equal(idDaQuestao({ id: null, link: "https://exemplo.com/sem-numero" }), null);
+});
+
+test("idDaQuestao devolve sempre texto, mesmo com id numérico", () => {
+  assert.equal(idDaQuestao({ id: 3989935, link: null }), "3989935");
 });

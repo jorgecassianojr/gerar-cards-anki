@@ -68,7 +68,7 @@ test("marcação vira span, sem TAB nem quebra reais nos campos", () => {
 test("totais de puladas e relatório", () => {
   const { totais, relatorio } = gerar();
   assert.deepEqual(totais.puladas.semGabarito, ["1003"]);
-  assert.deepEqual(totais.puladas.jaNoAnki, []);
+  assert.deepEqual(totais.puladas.jaTemCards, []);
   assert.deepEqual(totais.porBaralho, { TI: 10, "": 2 });
   assert.match(relatorio, /#1003/);
   assert.match(relatorio, /Duplicatas: ignorar/);
@@ -77,8 +77,10 @@ test("totais de puladas e relatório", () => {
   assert.match(relatorio, /## Questões com imagem omitida/);
 });
 
-test("jaNoAnki e imagem omitida entram nos totais", () => {
-  const marcadas = todas.map((q) => (q.id === "1002" ? { ...q, jaNoAnki: true } : q.id === "1004" ? { ...q, imagensOmitidas: 2 } : q));
+const EXISTENTES = [{ origem: "anki", pergunta: "Card antigo.", resposta: "Certo", explicacao: "x" }];
+
+test("questão que já tem cards e imagem omitida entram nos totais", () => {
+  const marcadas = todas.map((q) => (q.id === "1002" ? { ...q, cardsExistentes: EXISTENTES } : q.id === "1004" ? { ...q, imagensOmitidas: 2 } : q));
   const restantes = elegiveis.filter((q) => q.id !== "1002");
   const { totais, relatorio } = montarTxt({
     questoes: marcadas,
@@ -86,8 +88,9 @@ test("jaNoAnki e imagem omitida entram nos totais", () => {
     lotes: [{ numero: 1, questoes: restantes }],
     baralhos: BARALHOS,
   });
-  assert.deepEqual(totais.puladas.jaNoAnki, ["1002"]);
+  assert.deepEqual(totais.puladas.jaTemCards, ["1002"]);
   assert.deepEqual(totais.puladas.imagem, ["1004"]);
+  assert.ok(relatorio.includes("**Já tinham cards:**\n- [#1002]"), relatorio);
   assert.match(relatorio, /#1004/);
 });
 
@@ -160,8 +163,8 @@ test("CLI: --baralho sem valor sai com 2 e uso", () => {
   }
 });
 
-test("questão marcada jaNoAnki depois dos cards não gera card nem conta como gerada", () => {
-  const marcadas = todas.map((q) => (q.id === "1002" ? { ...q, jaNoAnki: true } : q));
+test("questão que passou a ter cards depois da geração não gera card nem conta como gerada", () => {
+  const marcadas = todas.map((q) => (q.id === "1002" ? { ...q, cardsExistentes: EXISTENTES } : q));
   const { txt, totais, relatorio } = montarTxt({ questoes: marcadas, cards, lotes, baralhos: BARALHOS });
   const linhas = lerTxtAnki(txt);
   assert.equal(linhas.length, (elegiveis.length - 1) * 2);
@@ -169,6 +172,16 @@ test("questão marcada jaNoAnki depois dos cards não gera card nem conta como g
   assert.ok(!linhas.some((l) => l[0].includes(`Afirmação ${n}.`) || l[0].includes(`Pergunta ${n}?`)));
   assert.equal(totais.cards, linhas.length);
   assert.equal(totais.questoes, elegiveis.length - 1);
-  assert.deepEqual(totais.puladas.jaNoAnki, ["1002"]);
+  assert.deepEqual(totais.puladas.jaTemCards, ["1002"]);
   assert.match(relatorio, /Questões geradas: 5/);
+});
+
+test("questão liberada com maisCards no lote entra no TXT e no relatório, mesmo se o questoes.json foi reextraído", () => {
+  const marcadas = todas.map((q) => (q.id === "1002" ? { ...q, cardsExistentes: EXISTENTES } : q));
+  const lotesMais = [{ numero: 1, questoes: elegiveis.map((q) => (q.id === "1002" ? { ...q, cardsExistentes: EXISTENTES, maisCards: true } : q)) }];
+  const { txt, totais, relatorio } = montarTxt({ questoes: marcadas, cards, lotes: lotesMais, baralhos: BARALHOS });
+  assert.equal(lerTxtAnki(txt).length, elegiveis.length * 2);
+  assert.deepEqual(totais.puladas.jaTemCards, []);
+  assert.deepEqual(totais.maisCards, ["1002"]);
+  assert.ok(relatorio.includes("**Mais cards a pedido do aluno:**\n- [#1002]"), relatorio);
 });

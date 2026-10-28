@@ -1,4 +1,5 @@
 import { TAGS_PERMITIDAS, MARCAS } from "./marcacao.js";
+import { parecidas } from "./cards-existentes.js";
 
 // Frases que fazem a pergunta depender do enunciado da questão original.
 export const FRASES_DE_REFERENCIA = ["a questão", "a alternativa", "o item acima", "como vimos", "desta questão"];
@@ -125,6 +126,7 @@ export function validarCaderno({ lotes, cards, baralhos, texto = semTags }) {
       continue;
     }
     const doLote = new Set(lote.questoes.map(chaveQuestao));
+    const existentesPorChave = new Map(lote.questoes.map((q) => [chaveQuestao(q), q.cardsExistentes ?? []]));
     const vistasNoLote = new Set();
     for (const q of lote.questoes) {
       if (!arquivo.questoes.some((c) => chaveQuestao(c) === chaveQuestao(q))) {
@@ -150,6 +152,8 @@ export function validarCaderno({ lotes, cards, baralhos, texto = semTags }) {
         const pergunta = card.pergunta.trim();
         if (vistas.has(pergunta)) registrar(id, "pergunta duplicada no caderno");
         vistas.add(pergunta);
+        const repetido = existentesPorChave.get(chave).find((e) => parecidas(e.pergunta, pergunta));
+        if (repetido) registrar(id, `pergunta repete card existente (${repetido.origem}): "${repetido.pergunta}"`);
       }
     }
   }

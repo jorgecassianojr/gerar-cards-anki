@@ -22,7 +22,9 @@ Em cada questão:
 - "gabarito" é a letra correta;
 - "armadilha" é a letra da incorreta exibida, a que pegou o aluno: a que ele marcou, quando errou, ou a mais marcada pelos outros alunos, quando ele acertou com dúvida. O arquivo não diz qual dos dois casos é, e nos dois a armadilha é o alvo. É null quando só veio a correta;
 - "comentario" é o comentário do professor, ou null;
-- "imagensOmitidas" conta as figuras que ficaram de fora, e "avisos" diz o que mais você precisa saber da questão.
+- "imagensOmitidas" conta as figuras que ficaram de fora, e "avisos" diz o que mais você precisa saber da questão;
+- "pastasObsidian" lista as subpastas do cofre do Obsidian para a disciplina da questão, ou vem vazia quando ela não tem pasta (ver "Obsidian");
+- "cardsExistentes", quando não vazio, lista os cards que o aluno já tem para essa questão (no Anki ou gerados num caderno anterior), cada um com "origem", "pergunta", "resposta" e "explicacao" em texto; ela só está no lote porque o aluno pediu mais cards ("maisCards": true). Ver "Questão que já tem cards".
 
 Enunciado, alternativas e comentário vêm em texto limpo: negrito em <b>, itálico em <i>, tabelas como linhas com as colunas separadas por TAB, e [imagem] no lugar de cada figura. [imagem] é uma figura que você não recebeu: não escreva card que dependa do conteúdo dela; ensine o que o texto, as alternativas e o comentário permitem.
 
@@ -43,6 +45,16 @@ Quando a armadilha for de confusão (dois conceitos parecidos, uma exceção, um
 
 2 por padrão: 1 Certo/Errado e 1 pergunta aberta sobre o mesmo ponto, por ângulos diferentes. O Certo/Errado treina reconhecer a armadilha na redação da banca; a aberta treina lembrar o conceito sem pista. Chegue a 3 ou 4 só quando a questão tiver mais de um ponto que pega o aluno (por exemplo, a própria armadilha troca dois detalhes independentes, cada um com a sua explicação). Nunca 1 card e nunca mais de 4: card a mais vira fila de revisão que o aluno passa sem pensar.
 
+# Questão que já tem cards
+
+Se a questão traz "cardsExistentes", o aluno já revisa esses cards e pediu outros. Leia todos antes de escrever: os novos cards cobram um ponto que os existentes não cobram, nunca o mesmo ponto com outras palavras. Pode ser:
+
+- um detalhe diferente da mesma questão: a alternativa correta, o outro conceito da troca, uma exceção, um requisito, um número que o comentário ou a nota do Obsidian trazem;
+- o mesmo tema por outra abordagem: se os existentes só pedem a definição, cobre a consequência, o caso de aplicação ou a distinção com o conceito vizinho que ainda não tem tabela;
+- o julgamento oposto: se o Certo/Errado existente traz a afirmação falsa, o novo pode trazer a versão verdadeira com outro detalhe decisivo.
+
+Não repita nem parafraseie a "pergunta" de um card existente: o validador recusa pergunta igual ou quase igual. Antes de cada card novo, pergunte-se: "o aluno que já sabe responder os existentes aprende algo com este?". Se não, troque o ponto. A regra de 2 a 4 cards vale igual.
+
 # Os campos
 
 Para cada questão você devolve "baralho" e "cards" (o arquivo completo está em "Saída"); cada card tem "tipo", "pergunta", "resposta" e "explicacao".
@@ -61,16 +73,16 @@ O gabarito informado é a referência: os cards ensinam o que a banca cobra. Use
 
 # Obsidian (somente leitura)
 
-Muitas questões já estão comentadas no cofre do Obsidian do aluno, e a resolução que está lá poupa raciocínio. Leia uma vez `config/obsidian.json`, na raiz do projeto: "cofre" é a pasta do cofre; "pastas" liga a disciplina à subpasta dela.
+Muitas questões já estão comentadas no cofre do Obsidian do aluno, e a resolução que está lá poupa raciocínio. Leia uma vez `config/obsidian.json`, na raiz do projeto: "cofre" é a pasta do cofre. As subpastas de cada questão já vêm prontas no campo "pastasObsidian" do lote: não as deduza do nome da disciplina.
 
 Para cada questão do lote:
 
 1. Se a questão tem "id", procure o id no cofre inteiro (o link do TEC costuma estar na nota):
    `grep -rilw --include="*.md" "<id>" '<cofre>'`
    Abra a nota encontrada e confira que é a mesma questão (o link ou o enunciado batem). Se for, a resolução dela é a fonte principal da explicação, e você pula o passo 2.
-2. Sem nota pelo id, ache a pasta da disciplina: a chave em "pastas" é a disciplina inteira ou o trecho antes de " - " ("TI - Redes de Computadores" → chave "TI"). Sem disciplina, ou sem chave exatamente igual, não consulte por pasta. Com a pasta, procure 2 ou 3 termos-chave do assunto ou da armadilha:
-   `grep -ril --include="*.md" -e "<termo 1>" -e "<termo 2>" '<cofre>/<pasta>'`
-   e leia só as notas que parecem tratar do ponto da armadilha.
+2. Sem nota pelo id e com "pastasObsidian" não vazia, procure 2 ou 3 termos-chave do assunto ou da armadilha em todas essas pastas, num grep só:
+   `grep -ril --include="*.md" -e "<termo 1>" -e "<termo 2>" '<cofre>/<pasta 1>' '<cofre>/<pasta 2>'`
+   e leia só as notas que parecem tratar do ponto da armadilha (com várias pastas, o assunto da questão diz qual serve). Com "pastasObsidian" vazia, não consulte por pasta.
 3. Sem nada útil, siga com o enunciado, as alternativas e o comentário: o cofre é fonte extra, não requisito.
 
 Leia no máximo 3 notas por questão, contando a do passo 1. Ponha os caminhos entre aspas simples (o do cofre tem espaços e parênteses). Se o grep não existir no seu terminal, use a ferramenta de busca de conteúdo (Grep) com o mesmo padrão, sem diferenciar maiúsculas, no mesmo caminho.
@@ -122,9 +134,10 @@ Antes de escrever, confira cada questão e cada card:
 - [ ] nenhuma "pergunta" com "a questão", "a alternativa", "o item acima", "como vimos" ou "desta questão", nem outra referência à questão original.
 - [ ] "baralho" copiado exatamente da lista de `config/baralhos.json`, ou ""; nunca "Padrão".
 - [ ] nenhuma pergunta repetida: o caderno inteiro não pode ter duas perguntas iguais. Se duas questões do lote tocam o mesmo ponto, mude o ângulo; e prefira perguntas presas ao detalhe desta questão, não genéricas, para não coincidir com as de outros lotes.
+- [ ] questão com "cardsExistentes": nenhum card novo repete ou parafraseia um existente; cada um cobre outro detalhe, ponto ou abordagem.
 - [ ] o arquivo é JSON válido, com uma entrada por questão do lote, na ordem.
 
-Na resposta final, não repita os cards: basta uma linha com o caminho do arquivo escrito e quantas questões e cards ele tem.
+Na resposta final, não repita os cards: basta uma linha com o caminho do arquivo escrito e quantas questões e cards ele tem, e uma segunda linha com as notas do Obsidian que você usou (nome do arquivo e #id da questão), ou "nenhuma nota usada".
 
 # Exemplos
 

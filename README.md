@@ -54,11 +54,15 @@ O projeto nunca importa nada sozinho e nunca escreve no seu cofre do Obsidian (q
 
 ## O que o relatório lista
 
-Total de questões, questões geradas e cards (Certo/Errado e abertos), cards por baralho, questões puladas (sem gabarito; já no Anki), questões com imagem omitida (confira o enunciado no TEC) e os passos de importação.
+Total de questões, questões geradas e cards (Certo/Errado e abertos), cards por baralho, questões puladas (sem gabarito; já tinham cards), questões que ganharam mais cards a seu pedido, questões com imagem omitida (confira o enunciado no TEC) e os passos de importação.
+
+## Questões que já têm cards
+
+Antes de gerar, o `ja-no-anki.js` procura cada questão pelo id (ou pelo id que está no link) no Anki e nos cadernos já gerados em `trabalho/`. Questão que já tem cards fica de fora, e o `/gerar-cards` pergunta, uma por uma, mostrando os cards que você já tem, se você quer mais cards para ela. Só com o seu *sim* ela volta (`node scripts/mais-cards.js trabalho/<nome> <id> …`), e os cards novos cobrem outro detalhe, ponto ou abordagem: o validador recusa pergunta igual ou quase igual a uma que você já tem.
 
 ## E se o Anki estiver fechado?
 
-Nada muda: `ja-no-anki.js` avisa `Anki fechado: seguindo sem verificar duplicatas` e segue. A única diferença é que as questões que já estão no Anki não são puladas; o `Duplicatas: ignorar` da importação barra as cópias exatas. A lista de baralhos usada é a do último `config/baralhos.json`.
+O `ja-no-anki.js` para com `Anki fechado: abra o Anki e rode de novo`: sem o Anki não dá para garantir que não há cards repetidos. Abra o Anki (com o AnkiConnect) e rode de novo.
 
 ## Configuração
 

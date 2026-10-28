@@ -1,6 +1,6 @@
 # gerar-cards-anki — documentação do projeto
 
-Estado em 2026-10-22, commit `c710c9d` em `main`, 137 testes passando.
+Estado em 2026-10-28, `main`, 174 testes passando (pastas do Obsidian resolvidas no `extrair`, seção 7.1).
 Repositório: https://github.com/jorgecassianojr/gerar-cards-anki
 
 Este documento registra o que o projeto faz, como foi construído, por que cada decisão foi tomada, o que está pendente e como continuar. É a referência para retomar o trabalho. O desenho original está em `docs/superpowers/specs/2026-10-22-gerar-cards-anki-design.md` e o plano em `docs/superpowers/plans/2026-10-22-gerar-cards-anki.md`; onde o código divergiu deles, vale o que está aqui (ver seção 9).
@@ -33,7 +33,7 @@ Detalhes de uso para o aluno estão no `README.md`.
 | Claude Code | sistema | executa a skill e os subagentes que escrevem os cards | sem geração de cards |
 | Extensão TEC | `C:\Claude-Code\extensao-tec` | produz o HTML/MD de entrada; o formato alvo é o de `src/render/html.js` e `markdown.js` (v1.1.0) | sem entrada; se o formato mudar, o extrator quebra |
 | Anki + tipo de nota `Card Certo/Errado` | `C:\Users\Jorge\AppData\Local\Programs\Anki` | recebe o TXT; o template dá cores, caixas, tabelas e o rodapé do TEC | o TXT importa, mas sem o visual |
-| AnkiConnect (complemento `2055492159`) | Anki, `localhost:8765` | opcional: pular questões já no Anki e atualizar a lista de baralhos | segue sem pular repetidas |
+| AnkiConnect (complemento `2055492159`) | Anki, `localhost:8765` | achar os cards que o aluno já tem de cada questão e atualizar a lista de baralhos | `ja-no-anki` para (código 2) e pede para abrir o Anki |
 | Cofre do Obsidian | `D:\Google Drive\03-Inteligência Artificial (IA)\Obsidian - Material Concursos` | opcional e **somente leitura**: resoluções prontas de questões | cards saem só do enunciado e do comentário |
 
 Não há dependências npm. Isso é regra do projeto.
@@ -43,7 +43,8 @@ Não há dependências npm. Isso é regra do projeto.
 ```
 entrada/<caderno>.html|.md|.pdf
    │ 1. node scripts/extrair.js "<arquivo>"        → trabalho/<nome>/questoes.json + lotes/lote-NN.json
-   │ 2. node scripts/ja-no-anki.js trabalho/<nome> → marca jaNoAnki, regrava lotes, atualiza config/baralhos.json
+   │ 2. node scripts/ja-no-anki.js trabalho/<nome> → grava cardsExistentes (Anki + outros cadernos), regrava lotes, atualiza config/baralhos.json
+   │    pergunta ao aluno, uma por questão com cards: quer mais? → node scripts/mais-cards.js trabalho/<nome> <id>…
    │    (amostra: node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json --ate 4)
    │ 3. Claude Code: 1 subagente por lote pendente → lotes/lote-NN.cards.json
    │ 4. node scripts/validar.js trabalho/<nome>    → ok, ou lista de problemas (corrige e repete)
@@ -64,10 +65,11 @@ A skill `.claude/skills/gerar-cards/SKILL.md` encadeia essas etapas. Os scripts 
 CLAUDE.md                            contexto curto para sessões do Claude Code
 README.md                            uso, para o aluno
 config/baralhos.json                 baralhos do Anki (versionado; ja-no-anki regrava)
-config/obsidian.json                 caminho do cofre + tabela disciplina → pasta
+config/obsidian.json                 caminho do cofre + apelidos disciplina → pasta
 prompt/regras-cards.md               prompt dos subagentes geradores (≈32 KB, com 5 exemplos)
 scripts/extrair.js                   CLI: caderno → questoes.json + lotes
-scripts/ja-no-anki.js                CLI: AnkiConnect (só leitura)
+scripts/ja-no-anki.js                CLI: cards existentes por questão (AnkiConnect só leitura + histórico local)
+scripts/mais-cards.js                CLI: libera questões que já têm cards, depois do sim do aluno
 scripts/validar.js                   CLI: valida os .cards.json
 scripts/montar.js                    CLI: TXT de importação + relatório
 scripts/lib/*.js                     núcleo puro e testado (ver seção 6)
@@ -97,9 +99,15 @@ docs/                                este documento, a spec e o plano
   comentario: "texto do professor" | null,
   imagensOmitidas: 0,              // imagens no enunciado + alternativas
   avisos: ["sem gabarito", "imagem no enunciado", "sem disciplina"],
-  jaNoAnki: false, notasNoAnki: 0  // só depois do ja-no-anki
+  pastasObsidian: ["TI"],          // gravada pelo extrair: subpastas do cofre da disciplina; [] = nenhuma
+  cardsExistentes: [               // só depois do ja-no-anki; [] = nenhum card achado
+    { origem: "anki" | "caderno <nome>", pergunta: "texto", resposta: "texto", explicacao: "texto" }
+  ],
+  maisCards: true                  // só depois do mais-cards: o aluno pediu mais cards
 }
 ```
+
+Questão com `cardsExistentes` não vazio e sem `maisCards` fica fora dos lotes (`motivoPulo` = `"já tem cards"`). Os lotes levam `cardsExistentes` e `maisCards`: o subagente lê os cards antigos para mirar outro ponto, o validador compara contra eles e o `montar` confia no `maisCards` do lote mesmo que o `questoes.json` tenha sido reextraído.
 
 O caderno exportado mostra **só duas alternativas**: a correta e uma incorreta. O arquivo **não diz** qual o aluno marcou; a incorreta exibida é a dele (nas erradas) ou a mais marcada pelos outros (nas de dúvida). Por isso o campo se chama `armadilha`.
 
@@ -138,7 +146,7 @@ Por causa do `#deck column:5`, o baralho escolhido na tela de importação **é 
 ### 5.5 Configuração
 
 - `config/baralhos.json`: `{"atualizadoEm": "2026-10-22", "baralhos": [16 nomes]}`. Nasce com o projeto; `ja-no-anki` regrava com `deckNames`.
-- `config/obsidian.json`: `{"cofre": "D:\\…", "pastas": {"TI": "TI", "Contabilidade Pública": "CASP", …}, "regra": "…"}`. Chave = disciplina do TEC ou o trecho antes de `" - "`.
+- `config/obsidian.json`: `{"cofre": "D:\\…", "pastas": {"TI": "TI", "Contabilidade Pública": "CASP", …}, "regra": "…"}`. O `extrair` liga cada disciplina a subpastas do cofre (`pastasObsidian` em `scripts/lib/obsidian.js`): tenta a disciplina inteira, o trecho antes de `" - "` e o trecho antes de `" ("`, cada um primeiro como apelido em `pastas` e depois como nome de subpasta; só vale subpasta que existe no cofre. `pastas` só precisa dos apelidos, quando o nome do TEC difere do da pasta (`"Informática": "TI"`, `"Economia e Finanças Públicas": "Economia"`); o valor pode ser uma lista quando a disciplina do TEC cobre mais de uma pasta (`"Legislação Tributária dos Estados e do Distrito Federal": ["Auditoria NFE", "ICMS", "LTE Geral"]`), e o subagente procura em todas.
 - Variáveis de ambiente (usadas nos testes): `ANKI_CONNECT_URL` (padrão `http://localhost:8765`), `ANKI_CONFIG_DIR` (padrão `<raiz>/config`).
 
 ## 6. Módulos (`scripts/lib/`)
@@ -152,13 +160,15 @@ Por causa do `#deck column:5`, o baralho escolhido na tela de importação **é 
 | `tipo-questao.js` | `tipoPorAlternativas`, `normalizar` | `certo_errado` só se as letras ⊆ {C,E} **e** os textos forem "Certo"/"Errado". |
 | `extrair-html.js` | `extrairHtml` | Recorta o HTML da extensão pelos marcadores do renderer (`div.questao`, `.ec-questao-cabecalho`, `li.correcao`/`li.erro`, `.ec-comentario`). |
 | `extrair-md.js` | `extrairMarkdown` | Mesmo contrato para o Markdown da extensão (`## Questão n — Disciplina › Assunto`, frase "tem gabarito **X**"). |
-| `lotes.js` | `TAMANHO_LOTE`, `chaveQuestao`, `motivoPulo`, `montarLotes`, `planejarLotes`, `nomeLote`, `numerosDeLotes`, `temCards`, `lotesPendentes` | Lógica pura de lotes e retomada. |
+| `cards-existentes.js` | `textoPlano`, `parecidas`, `juntarCards`, `lerHistorico` | Texto sem tags; "parecidas" = igual depois de normalizar ou ≥ 80 % das palavras em comum; junta Anki + histórico sem repetir pergunta; lê os `.cards.json` dos outros cadernos de `trabalho/` (o atual fica de fora). |
+| `lotes.js` | `TAMANHO_LOTE`, `chaveQuestao`, `idDaQuestao`, `motivoPulo`, `montarLotes`, `planejarLotes`, `nomeLote`, `numerosDeLotes`, `temCards`, `lotesPendentes` | Lógica pura de lotes e retomada. |
+| `obsidian.js` | `pastasObsidian`, `anotarPastas`, `disciplinasSemPasta`, `listarSubpastas` | Disciplina → subpastas do cofre (só leitura: lista o primeiro nível do cofre). |
 | `lotes-disco.js` | `lerLotesComCards`, `gravarLotes` | Mantém lotes com `.cards.json`, apaga os sem, grava os novos. Usado por `extrair` e `ja-no-anki`. |
-| `anki-connect.js` | `URL_PADRAO`, `consultaJaNoAnki`, `contarNotas`, `invocar` | Cliente mínimo; falha de rede → `Error("Anki fechado")`. |
+| `anki-connect.js` | `URL_PADRAO`, `consultaJaNoAnki`, `contarNotas`, `cardsDasNotas`, `invocar` | Cliente mínimo; busca por id exato; `notesInfo` → cards em texto; falha de rede → `Error("Anki fechado")`. |
 | `validar-cards.js` | `validarCaderno`, `FRASES_DE_REFERENCIA` | Todas as regras dos cards (seção 7.3). |
 | `caderno-disco.js` | `lerBaralhos`, `lerLotesECards`, `formatarProblema` | Leitura comum a `validar` e `montar`. |
 | `csv-anki.js` | `CABECALHO_ANKI`, `campoAnki`, `linhaAnki`, `lerTxtAnki` | Formato do TXT e leitor de ida e volta (usado nos testes). |
-| `montar-txt.js` | `montarTxt` | Linhas do TXT na ordem lote → questão → card, pula `jaNoAnki`, relatório em Markdown. |
+| `montar-txt.js` | `montarTxt` | Linhas do TXT na ordem lote → questão → card, pula quem já tem cards e não foi liberado, relatório em Markdown (já tinham cards; mais cards a pedido). |
 
 ## 7. CLIs
 
@@ -171,7 +181,7 @@ node scripts/extrair.js "<arquivo.html|.md>" [--ate N]
 node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json [--ate N]
 ```
 
-Imprime `N questões, M puladas (sem gabarito: a; já no Anki: b), K lotes, P pendentes`. PDF sai com código 2 e a instrução para o Claude escrever o `questoes.json` à mão. `questoes.json` é sempre regravado; ver retomada em 7.5.
+Imprime `N questões, M puladas (sem gabarito: a; já têm cards: b), K lotes, P pendentes`. Grava `pastasObsidian` em cada questão (também com `--so-lotes`, que por isso regrava o `questoes.json`: `ja-no-anki` e `mais-cards` refazem os lotes a partir dele) e avisa `Sem pasta do Obsidian`, com as disciplinas sem pasta e quantas questões cada uma tem, ou `cofre do Obsidian não encontrado`. A skill para nesses avisos e pergunta ao aluno. PDF sai com código 2 e a instrução para o Claude escrever o `questoes.json` à mão. `questoes.json` é sempre regravado; ver retomada em 7.5.
 
 ### 7.2 `ja-no-anki.js`
 
@@ -179,7 +189,20 @@ Imprime `N questões, M puladas (sem gabarito: a; já no Anki: b), K lotes, P pe
 node scripts/ja-no-anki.js trabalho/<nome>
 ```
 
-Para cada id, `findNotes "Link Tec Concursos:*questoes/<id>*"`. Usa só `version`, `findNotes`, `deckNames` (um teste garante). Anki fechado: imprime `Anki fechado: seguindo sem verificar duplicatas`, código 0, não toca em arquivo.
+Regra do aluno (2026-10-23): nunca gerar cards repetidos. Para cada questão, o id é `id` ou, sem ele, o número do link (`idDaQuestao`). Busca:
+
+- no Anki: `findNotes "Link Tec Concursos:re:(^|[^0-9])<id>([^0-9]|$)"` (entre aspas, porque o nome do campo tem espaços; id exato, acha o link em qualquer formato ou o número sozinho) e `notesInfo` das notas achadas;
+- no histórico local: os `lote-NN.cards.json` dos outros cadernos em `trabalho/` (cards gerados e talvez ainda não importados).
+
+O que achar vai para `cardsExistentes` (sem repetir pergunta), e a questão sai dos lotes. A saída termina com um bloco por questão a decidir (`#id • assunto • link • N cards` e os cards, `[origem] pergunta → resposta`): a skill pergunta ao aluno, uma pergunta por questão, se ele quer mais cards. Não entram no bloco as questões já liberadas e as que já têm lote com cards neste caderno. Arquivo ilegível do histórico (card nulo é só ignorado) ou erro do AnkiConnect no meio da verificação: código 2, nada gravado. Usa só `version`, `findNotes`, `notesInfo`, `deckNames` (um teste garante). Anki fechado: `Anki fechado: abra o Anki e rode de novo…`, código 2, não toca em arquivo.
+
+### 7.2a `mais-cards.js`
+
+```
+node scripts/mais-cards.js trabalho/<nome> <id> [<id> ...]
+```
+
+Roda depois do sim do aluno. Marca `maisCards: true` nas questões e regrava os lotes (elas voltam, com os `cardsExistentes`). Recusa com código 2, sem gravar nada, id fora do caderno, questão sem cards existentes e questão que já tem lote com cards neste caderno. O `extrair` regrava o `questoes.json` e apaga o `maisCards` das questões ainda não geradas: o `ja-no-anki` seguinte as lista de novo, e o aluno é perguntado de novo.
 
 ### 7.3 `validar.js`
 
@@ -187,7 +210,7 @@ Para cada id, `findNotes "Link Tec Concursos:*questoes/<id>*"`. Usa só `version
 node scripts/validar.js trabalho/<nome>
 ```
 
-Saída `ok: N questões, M cards` ou uma linha por problema `lote 03 • #3872544 • <problema>`. Problemas: lote sem cards.json; cards.json inválido; questão ausente/repetida/fora do lote; menos de 2 ou mais de 4 cards; sem card certo_errado; sem card aberta; tipo inválido; resposta de certo_errado não é exatamente Certo ou Errado; pergunta de certo_errado termina em ?; pergunta de aberta não termina em ?; campo vazio; TAB no campo; marcação proibida (tags fora da lista, atributos, Markdown); tag sem fechar; pergunta faz referência à questão (frases inteiras, com fronteira Unicode); baralho fora da lista; baralho é Padrão; pergunta duplicada no caderno.
+Saída `ok: N questões, M cards` ou uma linha por problema `lote 03 • #3872544 • <problema>`. Problemas: lote sem cards.json; cards.json inválido; questão ausente/repetida/fora do lote; menos de 2 ou mais de 4 cards; sem card certo_errado; sem card aberta; tipo inválido; resposta de certo_errado não é exatamente Certo ou Errado; pergunta de certo_errado termina em ?; pergunta de aberta não termina em ?; campo vazio; TAB no campo; marcação proibida (tags fora da lista, atributos, Markdown); tag sem fechar; pergunta faz referência à questão (frases inteiras, com fronteira Unicode); baralho fora da lista; baralho é Padrão; pergunta duplicada no caderno; pergunta repete card existente da questão (igual ou quase igual, `parecidas`).
 
 ### 7.4 `montar.js`
 
@@ -213,11 +236,11 @@ Regras centrais:
 - **A resposta do Certo/Errado segue o julgamento que o aluno errou.** Aceitou uma afirmação falsa → o card é a afirmação falsa, resposta "Errado", explicação com `<errado>`/`<certo>`. Rejeitou uma verdadeira → o card é a verdadeira, resposta "Certo". Na múltipla "incorreta/exceto", a armadilha é uma afirmação verdadeira.
 - Tabela comparativa quando a armadilha é de confusão entre conceitos vizinhos.
 - Card autossuficiente (sem "a questão", "a alternativa C"); nada de artigo, prazo ou percentual inventado; lei literal só quando vem do material.
-- Obsidian: primeiro `grep -rilw` pelo id no cofre inteiro (a nota da questão costuma ter o link do TEC); se achar e for a mesma questão, ela é a fonte principal; senão até 3 notas da pasta da disciplina. **Nunca escrever no cofre.**
+- Obsidian: primeiro `grep -rilw` pelo id no cofre inteiro (a nota da questão costuma ter o link do TEC); se achar e for a mesma questão, ela é a fonte principal; senão até 3 notas das pastas `pastasObsidian` da questão (já resolvidas pelo `extrair`; o subagente não deduz a pasta do nome). O subagente informa na resposta as notas que usou, e a skill as repassa ao aluno. **Nunca escrever no cofre.**
 
 ### 8.2 Despacho (`SKILL.md` §4)
 
-Um subagente `general-purpose` por lote pendente, **sem `model` e sem `effort`** (herda os da sessão, decisão do aluno: qualidade acima de custo), no máximo 4 ao mesmo tempo. O prompt do subagente passa os **caminhos** de `prompt/regras-cards.md`, `config/obsidian.json`, `config/baralhos.json` e do `lote-NN.json`, com "leia integralmente"; ele escreve só o `.cards.json`, roda o `validar` e responde numa linha. Passar caminhos em vez de colar o texto evita encher o contexto da sessão (≈33 KB por lote).
+Um subagente `general-purpose` por lote pendente, **sem `model` e sem `effort`** (herda os da sessão, decisão do aluno: qualidade acima de custo), no máximo 4 ao mesmo tempo. O prompt do subagente passa os **caminhos** de `prompt/regras-cards.md`, `config/obsidian.json`, `config/baralhos.json` e do `lote-NN.json`, com "leia integralmente"; ele escreve só o `.cards.json`, roda o `validar` e responde em duas linhas (caminho e contagens; notas do Obsidian usadas). Passar caminhos em vez de colar o texto evita encher o contexto da sessão (≈33 KB por lote).
 
 Correção: se o `validar` acusar problemas, a sessão retoma o subagente do lote com as linhas dele; até 3 rodadas, depois corrige à mão e registra.
 
@@ -234,7 +257,11 @@ Em 2026-10-22 a amostra das 4 primeiras questões do caderno `TI Errei(Caderno f
 | Retomada por chave da questão, não por posição | a versão por posição perdia questões em caderno reexportado ou depois de `--ate` | numeração de lotes com buracos |
 | `--ate N` no `extrair` e reagrupamento depois do `ja-no-anki` na amostra | o `ja-no-anki` regrava todos os lotes e desfazia o limite | nenhum |
 | Subagentes recebem caminhos, não texto colado | contexto da sessão; mesmo conteúdo | leitura parcial pelo subagente (mitigada pela instrução) |
-| `montar` pula questões `jaNoAnki` mesmo em lotes já gerados | evitar reimportar cards que o aluno pode ter editado | nenhum |
+| `montar` pula questões que já têm cards mesmo em lotes já gerados, salvo `maisCards` no lote | evitar reimportar cards que o aluno pode ter editado | nenhum |
+| Cards existentes = Anki + histórico local; Anki fechado para | pedido do aluno: nenhum card repetido; o histórico pega o gerado e ainda não importado | exige o Anki aberto a cada rodada |
+| Uma pergunta por questão com cards, e só o sim libera (`mais-cards.js`) | pedido do aluno | cansa em caderno com muitas repetidas |
+| `notesInfo` liberado no AnkiConnect (só leitura) | o gerador precisa ver os cards antigos para mirar outro ponto | nenhum |
+| "Card diferente" garantido pelo prompt; o validador só barra pergunta igual ou quase igual (≥ 80 % das palavras) | diferença de ponto é julgamento; regex não decide | paráfrase com outras palavras passa no validador |
 | Pergunta "teste ou final?" antes de montar | pedido do aluno: não editar nada à mão nem no Anki | nenhum |
 | Fixtures geradas pelos renderers atuais da extensão | os exports em `extensao-tec/exports/` são de versões antigas | se a extensão mudar o formato, regerar com `node scripts/dev/gerar-fixtures.mjs` |
 | `config/baralhos.json` versionado com os 16 baralhos reais | a primeira execução não exige o Anki aberto | o arquivo muda quando `ja-no-anki` roda (árvore suja) |
@@ -262,7 +289,9 @@ Da revisão final, deixadas para depois (não bloqueiam o uso):
 
 | # | Onde | Problema | Correção sugerida |
 |---|---|---|---|
-| M2 | `scripts/lib/anki-connect.js:3` | `*questoes/{id}*` casa prefixo: o id 197558 casaria com `questoes/1975582`, dando falso "já no Anki" e um card que nunca sai. Também não acha nota que guardou só o número. | `"Link Tec Concursos:re:(^|questoes/){id}(\\D|$)"` + teste. **Fazer antes da próxima rodada grande.** |
+| M2b | `scripts/lib/anki-connect.js` | A busca nova (id exato, entre aspas) só foi testada com servidor falso: o Anki estava fechado. A antiga ia sem aspas e provavelmente nunca achava nada. Em Anki antigo, `campo:re:` pode devolver zero sem erro. | Com o Anki aberto, `findNotes` com `consultaJaNoAnki` de uma questão já importada (ex.: 3872544) deve achá-la. |
+| M8 | `scripts/extrair.js` | O `extrair` cria lotes com todas as questões, antes da verificação; se o `ja-no-anki` falhar, só a skill (que para) impede gerar cards repetidos. O `extrair` também apaga o `maisCards` ainda não gerado, e o aluno é perguntado de novo. | Preservar `maisCards` por id, ou um marcador "verificado" que `validar` e `montar` exijam. |
+| M9 | `scripts/lib/montar-txt.js` | Questão gerada neste caderno e depois achada no Anki (o aluno importou o TXT e rodou o `ja-no-anki` de novo) some do TXT; só o relatório avisa ("Já tinham cards"). É o comportamento desejado se as notas são as importadas deste caderno; com notas de um baralho de teste não apagadas, perde cards. | A skill lembra de apagar o baralho de teste; se incomodar, comparar as notas achadas com o próprio `.cards.json`. |
 | M3 | `scripts/lib/caderno-disco.js:15-19` | JSON mal formado do LLM vira só "cards.json inválido" | incluir `erro.message` |
 | M5 | `scripts/lib/montar-txt.js` (relatório) | depois de `--ate`, não diz quantas elegíveis ficaram sem gerar | linha "ainda não geradas: N" |
 | M6 | `scripts/lib/extrair-html.js:39,50` | link vem do `href` sem validar (o template executa JS) | montar o link a partir do id |
@@ -283,19 +312,19 @@ Menores registrados nas revisões por tarefa (podem ficar):
 
 Em ordem sugerida:
 
-1. **Corrigir M2** (busca por id exato no AnkiConnect).
+1. **Conferir M2b** contra o Anki real e **rodar a amostra** com o prompt novo (seção "Questão que já tem cards"), incluindo uma questão liberada com `mais-cards`. (M2, a busca por prefixo de id, foi corrigida em 2026-10-23.)
 2. **Rodar o caderno completo** e revisar uma amostra de 10 cards de lotes diferentes; ajustar o prompt pelo que aparecer.
 3. **Exercitar o caminho PDF** com um PDF real e decidir se vale um extrator por código (a extensão já gera HTML, então talvez não).
 4. **Relatório mais útil**: questões geradas por assunto, questões que usaram nota do Obsidian, cards com tabela.
 5. **Prompt mais curto**: os lotes dos exemplos estão expandidos; compactá-los corta ≈30% dos 32 KB lidos por cada subagente.
-6. **Ampliar `config/obsidian.json`** com as pastas que existem no cofre e não têm chave (Estatística, Direito Civil, Matemática Financeira, Direito Empresarial, Direito Penal, Administração Geral e Pública, RLQ, Auditoria NFE).
+6. ~~Ampliar `config/obsidian.json`~~: resolvido em 2026-10-28; disciplina com o mesmo nome de uma subpasta do cofre acha a pasta sem chave. Só falta apelido quando o nome do TEC difere do da pasta.
 7. **Importação opcional pelo AnkiConnect** (`addNotes` com `allowDuplicate: false`), só se o aluno pedir: hoje é proibido por regra do projeto.
 8. **Teste ponta a ponta** com cards gerados fixos (sem LLM): extrair → validar → montar sobre o caderno de fixture, comparando o TXT com um arquivo esperado.
 
 ## 13. Como continuar (checklist para uma sessão nova)
 
 1. Ler `CLAUDE.md` e este documento.
-2. `npm test` deve dar 137 passando antes de mexer.
+2. `npm test` deve dar 174 passando antes de mexer.
 3. Mudança em script: teste primeiro (TDD), `npm test`, commit `tipo: descrição` em português.
 4. Mudança no prompt: rodar a amostra (`/gerar-cards --amostra …`) e mostrar os cards ao aluno antes de usar no caderno inteiro.
 5. Mudança no formato da extensão: atualizar `test/fixtures/questoes-sinteticas.json` se preciso, regerar com `node scripts/dev/gerar-fixtures.mjs` e ajustar os extratores.

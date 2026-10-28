@@ -2,6 +2,7 @@ import { marcacaoParaHtml } from "./marcacao.js";
 import { etiquetaAssunto } from "./etiqueta.js";
 import { escolherBaralho } from "./baralho.js";
 import { CABECALHO_ANKI, linhaAnki } from "./csv-anki.js";
+import { motivoPulo } from "./lotes.js";
 
 const chave = (q) => ((q?.id ?? null) !== null ? `id:${q.id}` : `n:${q?.numero}`);
 const rotulo = (q) => ((q.id ?? null) !== null ? String(q.id) : String(q.numero));
@@ -20,7 +21,7 @@ function listaPorMotivo(titulo, questoes) {
   return [`**${titulo}:** ${questoes.length === 0 ? "nenhuma" : ""}`.trimEnd(), ...questoes.map((q) => `- ${referencia(q)}`)];
 }
 
-function montarRelatorio({ nome, totalCaderno, geradas, totais, puladas, imagem, baralhoFixo }) {
+function montarRelatorio({ nome, totalCaderno, totais, puladas, maisCards, imagem, baralhoFixo }) {
   const baralhos = Object.entries(totais.porBaralho);
   return [
     `# Relatório — ${nome}`,
@@ -42,7 +43,9 @@ function montarRelatorio({ nome, totalCaderno, geradas, totais, puladas, imagem,
     "",
     ...listaPorMotivo("Sem gabarito", puladas.semGabarito),
     "",
-    ...listaPorMotivo("Já no Anki", puladas.jaNoAnki),
+    ...listaPorMotivo("Já tinham cards", puladas.jaTemCards),
+    "",
+    ...listaPorMotivo("Mais cards a pedido do aluno", maisCards),
     "",
     "## Questões com imagem omitida",
     "",
@@ -59,6 +62,7 @@ export function montarTxt({ questoes, cards, lotes, baralhos, nome = "caderno", 
   const porChave = new Map(questoes.map((q) => [chave(q), q]));
   const linhas = [];
   const geradas = [];
+  const maisCards = [];
   const totais = { questoes: 0, cards: 0, certoErrado: 0, aberta: 0, porBaralho: {} };
 
   for (const lote of [...lotes].sort((a, b) => a.numero - b.numero)) {
@@ -68,10 +72,13 @@ export function montarTxt({ questoes, cards, lotes, baralhos, nome = "caderno", 
       const dados = cardsPorChave.get(chave(entrada));
       if (!dados) continue;
       const questao = porChave.get(chave(entrada)) ?? entrada;
-      if (questao.jaNoAnki === true) continue;
+      // Liberada pelo aluno vale pelo lote: o questoes.json pode ter sido reextraído depois.
+      const liberada = entrada.maisCards === true || questao.maisCards === true;
+      if (motivoPulo({ ...questao, maisCards: liberada }) !== null) continue;
       const baralho = baralhoFixo || escolherBaralho(questao.disciplina, dados.baralho, baralhos);
       const etiqueta = etiquetaAssunto(questao.disciplina, questao.assunto);
       geradas.push(questao);
+      if (liberada) maisCards.push(questao);
       totais.questoes++;
       for (const c of dados.cards) {
         linhas.push(linhaAnki([
@@ -87,19 +94,21 @@ export function montarTxt({ questoes, cards, lotes, baralhos, nome = "caderno", 
   }
 
   const semGabarito = questoes.filter((q) => (q.avisos ?? []).includes("sem gabarito"));
-  const jaNoAnki = questoes.filter((q) => q.jaNoAnki === true);
+  const geradasChaves = new Set(geradas.map(chave));
+  const jaTemCards = questoes.filter((q) => motivoPulo(q) === "já tem cards" && !geradasChaves.has(chave(q)));
   const imagem = geradas.filter((q) => (q.imagensOmitidas ?? 0) > 0);
   const ids = (lista) => lista.map(rotulo);
-  const puladas = { semGabarito: ids(semGabarito), jaNoAnki: ids(jaNoAnki), imagem: ids(imagem) };
+  const puladas = { semGabarito: ids(semGabarito), jaTemCards: ids(jaTemCards), imagem: ids(imagem) };
 
   const relatorio = montarRelatorio({
     nome,
     totalCaderno: questoes.length,
     totais,
-    puladas: { semGabarito, jaNoAnki },
+    puladas: { semGabarito, jaTemCards },
+    maisCards,
     imagem,
     baralhoFixo,
   });
   const txt = CABECALHO_ANKI + linhas.map((l) => `${l}\n`).join("");
-  return { txt, relatorio, totais: { ...totais, puladas } };
+  return { txt, relatorio, totais: { ...totais, puladas, maisCards: ids(maisCards) } };
 }

@@ -1,7 +1,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, statSync, existsSync, copyFileSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, statSync, existsSync, copyFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,13 +12,19 @@ const fixture = fileURLToPath(new URL("./fixtures/caderno.html", import.meta.url
 const criados = [];
 after(() => criados.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-function novoCwd() {
+// Cada cwd tem o seu config/obsidian.json e um cofre com a subpasta TI: o teste não lê o cofre real.
+function novoCwd({ subpastas = ["TI"] } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), "extrair-"));
   criados.push(dir);
   copyFileSync(fixture, path.join(dir, "caderno.html"));
+  const cofre = path.join(dir, "cofre");
+  subpastas.forEach((p) => mkdirSync(path.join(cofre, p), { recursive: true }));
+  mkdirSync(path.join(dir, "config"));
+  writeFileSync(path.join(dir, "config", "obsidian.json"), JSON.stringify({ cofre, pastas: {} }));
   return dir;
 }
-const rodar = (cwd, ...args) => execFileSync(process.execPath, [script, ...args], { cwd, encoding: "utf8" });
+const env = (cwd) => ({ ...process.env, ANKI_CONFIG_DIR: path.join(cwd, "config") });
+const rodar = (cwd, ...args) => execFileSync(process.execPath, [script, ...args], { cwd, encoding: "utf8", env: env(cwd) });
 const lerJson = (...p) => JSON.parse(readFileSync(path.join(...p), "utf8"));
 
 test("gera questoes.json e lotes, com resumo", () => {
@@ -29,7 +35,7 @@ test("gera questoes.json e lotes, com resumo", () => {
   const lote = lerJson(base, "lotes", "lote-01.json");
   assert.equal(lote.numero, 1);
   assert.equal(lote.questoes.length, 6);
-  assert.match(saida, /7 questões, 1 puladas \(sem gabarito: 1; já no Anki: 0\), 1 lotes, 1 pendentes/);
+  assert.match(saida, /7 questões, 1 puladas \(sem gabarito: 1; já têm cards: 0\), 1 lotes, 1 pendentes/);
 });
 
 test("rodar de novo não toca lote com .cards.json", () => {
@@ -71,6 +77,44 @@ test("--so-lotes lê o JSON e só reescreve lotes", () => {
   const saida = rodar(cwd, "--so-lotes", q);
   assert.equal(lerJson(lotes, "lote-01.json").questoes.length, 6);
   assert.match(saida, /7 questões/);
+});
+
+test("questoes.json e lotes levam a pasta do Obsidian de cada questão", () => {
+  const cwd = novoCwd();
+  const saida = rodar(cwd, "caderno.html");
+  const base = path.join(cwd, "trabalho", "caderno");
+  const questoes = lerJson(base, "questoes.json");
+  assert.deepEqual(questoes.map((q) => q.pastasObsidian), [["TI"], ["TI"], ["TI"], ["TI"], [], ["TI"], ["TI"]]);
+  const pastaPorNumero = new Map(questoes.map((q) => [q.numero, q.pastasObsidian]));
+  for (const q of lerJson(base, "lotes", "lote-01.json").questoes) assert.deepEqual(q.pastasObsidian, pastaPorNumero.get(q.numero));
+  assert.doesNotMatch(saida, /Sem pasta do Obsidian/);
+});
+
+test("disciplina sem pasta no cofre gera aviso com a contagem", () => {
+  const cwd = novoCwd({ subpastas: ["Economia"] });
+  const saida = rodar(cwd, "caderno.html");
+  assert.match(saida, /Sem pasta do Obsidian/);
+  assert.match(saida, /TI - Redes de Computadores \(5 questões\)/);
+  assert.match(saida, /TI - Ciência de Dados e Inteligência Artificial \(1 questões\)/);
+  assert.match(saida, /config\/obsidian\.json/);
+});
+
+test("cofre inexistente gera aviso e as questões ficam sem pasta", () => {
+  const cwd = novoCwd();
+  writeFileSync(path.join(cwd, "config", "obsidian.json"), JSON.stringify({ cofre: path.join(cwd, "nao-existe"), pastas: {} }));
+  const saida = rodar(cwd, "caderno.html");
+  assert.match(saida, /cofre do Obsidian não encontrado/);
+  assert.ok(lerJson(cwd, "trabalho", "caderno", "questoes.json").every((q) => q.pastasObsidian.length === 0));
+});
+
+test("--so-lotes anota a pasta e regrava o questoes.json", () => {
+  const cwd = novoCwd();
+  const q = path.join(cwd, "trabalho", "caderno", "questoes.json");
+  rodar(cwd, "caderno.html");
+  writeFileSync(q, JSON.stringify(lerJson(q).map(({ pastasObsidian, ...resto }) => resto)));
+  rodar(cwd, "--so-lotes", path.join("trabalho", "caderno", "questoes.json"));
+  assert.deepEqual(lerJson(q)[0].pastasObsidian, ["TI"]);
+  assert.deepEqual(lerJson(cwd, "trabalho", "caderno", "lotes", "lote-01.json").questoes[0].pastasObsidian, ["TI"]);
 });
 
 test(".pdf sai com código 2 e mensagem", () => {

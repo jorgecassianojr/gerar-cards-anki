@@ -10,7 +10,7 @@ Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de que
 
 ## Estrutura
 
-- `scripts/`: CLIs `extrair.js`, `ja-no-anki.js`, `validar.js`, `montar.js`; `scripts/lib/` tem o núcleo puro e testado.
+- `scripts/`: CLIs `extrair.js`, `ja-no-anki.js`, `mais-cards.js`, `validar.js`, `montar.js`; `scripts/lib/` tem o núcleo puro e testado.
 - `prompt/regras-cards.md`: prompt dos subagentes que escrevem os cards (porta de `extensao-tec/src/lib/anki-regras.js`).
 - `config/obsidian.json` (cofre e pastas) e `config/baralhos.json` (baralhos; `ja-no-anki` regrava).
 - `entrada/`, `trabalho/<nome>/` (questoes.json, lotes/), `saida/`: fora do git.
@@ -18,10 +18,11 @@ Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de que
 
 ## Regras do projeto
 
-- Só Node 26, sem npm: nada de dependências nem `npm install`. Testes com `npm test` (`node --test`); hoje 137 passando.
+- Só Node 26, sem npm: nada de dependências nem `npm install`. Testes com `npm test` (`node --test`); hoje 174 passando.
 - TDD para mudança de comportamento; commits `tipo: descrição` em português.
 - O cofre do Obsidian é somente leitura: nunca criar, editar, mover nem apagar nada nele.
-- Não importar no Anki pelo AnkiConnect: o aluno importa o arquivo. O AnkiConnect só é lido (`version`, `findNotes`, `deckNames`), e só por `ja-no-anki.js`.
+- Não importar no Anki pelo AnkiConnect: o aluno importa o arquivo. O AnkiConnect só é lido (`version`, `findNotes`, `notesInfo`, `deckNames`), e só por `ja-no-anki.js`.
+- Nada de cards repetidos: questão que já tem cards (Anki ou outro caderno em `trabalho/`, busca por id exato ou id do link) só ganha cards novos se o aluno disser sim, perguntado uma questão por vez, e os novos cobrem outro detalhe ou abordagem. Anki fechado: parar, não seguir sem verificar.
 - Subagentes de geração herdam modelo e esforço da sessão: não fixe `model` nem `effort`. Passe a eles os caminhos dos arquivos, não o texto colado.
 - O campo Resposta do Certo/Errado é exatamente `Certo` ou `Errado`: o template do Anki só colore esses valores.
 - O TXT tem `#deck column:5`: o baralho da tela de importação é ignorado. Para teste, `montar.js --baralho "Teste"`.
@@ -30,4 +31,4 @@ Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de que
 
 ## Próximo passo sugerido
 
-Corrigir a busca por id no `ja-no-anki` (pendência M2 da documentação), que casa prefixo de id, antes de gerar o caderno inteiro.
+Conferir a busca por id contra o Anki real (com o Anki aberto: `findNotes` com `consultaJaNoAnki` de uma questão já importada deve achá-la) e rodar a amostra com o prompt novo antes do caderno inteiro.

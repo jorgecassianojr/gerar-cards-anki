@@ -1,9 +1,14 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { extrairHtml } from "./lib/extrair-html.js";
 import { extrairMarkdown } from "./lib/extrair-md.js";
 import { motivoPulo, numerosDeLotes, lotesPendentes } from "./lib/lotes.js";
 import { gravarLotes } from "./lib/lotes-disco.js";
+import { anotarPastas, disciplinasSemPasta, listarSubpastas } from "./lib/obsidian.js";
+
+const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const dirConfig = process.env.ANKI_CONFIG_DIR ?? path.join(raiz, "config");
 
 function lerJson(arquivo) {
   try {
@@ -52,12 +57,34 @@ function lerQuestoes(arquivo) {
 function resumo(questoes, dirLotes) {
   const contar = (motivo) => questoes.filter((q) => motivoPulo(q) === motivo).length;
   const semGabarito = contar("sem gabarito");
-  const jaNoAnki = contar("já no Anki");
+  const jaTemCards = contar("já tem cards");
   const lotes = numerosDeLotes(dirLotes).length;
-  return `${questoes.length} questões, ${semGabarito + jaNoAnki} puladas (sem gabarito: ${semGabarito}; já no Anki: ${jaNoAnki}), ${lotes} lotes, ${lotesPendentes(dirLotes).length} pendentes`;
+  return `${questoes.length} questões, ${semGabarito + jaTemCards} puladas (sem gabarito: ${semGabarito}; já têm cards: ${jaTemCards}), ${lotes} lotes, ${lotesPendentes(dirLotes).length} pendentes`;
+}
+
+// Pastas do cofre que existem de fato (só leitura); cofre ausente = nenhuma pasta, com aviso.
+function lerCofre() {
+  const arquivoConfig = path.join(dirConfig, "obsidian.json");
+  if (!existsSync(arquivoConfig)) return { pastas: {}, subpastas: [], aviso: `config do Obsidian não encontrado: ${arquivoConfig}` };
+  const { cofre, pastas = {} } = lerJson(arquivoConfig);
+  const subpastas = listarSubpastas(cofre);
+  return subpastas === null
+    ? { pastas, subpastas: [], aviso: `cofre do Obsidian não encontrado: ${cofre}; os subagentes não vão consultar notas` }
+    : { pastas, subpastas, aviso: null };
+}
+
+function avisoSemPasta(anotadas) {
+  const sem = disciplinasSemPasta(anotadas);
+  if (sem.length === 0) return null;
+  return [
+    "Sem pasta do Obsidian (só a busca pelo id no cofre inteiro):",
+    ...sem.map((d) => `  ${d.disciplina} (${d.questoes} questões)`),
+    "Para ligar, acrescente a disciplina em config/obsidian.json > pastas, apontando para a subpasta do cofre, e rode node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json.",
+  ].join("\n");
 }
 
 const { arquivo, soLotes, ate } = lerArgs(process.argv.slice(2));
+const cofre = lerCofre();
 let questoes;
 let dirBase;
 if (soLotes) {
@@ -69,10 +96,15 @@ if (soLotes) {
   questoes = lerQuestoes(arquivo);
   dirBase = path.join("trabalho", nomeDoCaderno(arquivo));
   mkdirSync(dirBase, { recursive: true });
-  writeFileSync(path.join(dirBase, "questoes.json"), JSON.stringify(questoes, null, 2));
 }
+// O questoes.json é regravado com a pasta: ja-no-anki e mais-cards refazem os lotes a partir dele.
+questoes = anotarPastas(questoes, cofre);
+writeFileSync(path.join(dirBase, "questoes.json"), JSON.stringify(questoes, null, 2));
 
 const dirLotes = path.join(dirBase, "lotes");
 const elegiveis = questoes.filter((q) => motivoPulo(q) === null);
 gravarLotes(dirLotes, ate === null ? elegiveis : elegiveis.slice(0, ate));
 console.log(resumo(questoes, dirLotes));
+for (const aviso of [cofre.aviso, cofre.aviso ? null : avisoSemPasta(questoes)]) {
+  if (aviso) console.log(aviso);
+}

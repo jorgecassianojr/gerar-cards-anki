@@ -16,16 +16,24 @@ Regras fixas: esta skill nunca importa nada no Anki e nunca escreve no cofre do 
 3. `.html` ou `.md`: rode `node scripts/extrair.js "<arquivo>"` (também no modo amostra: a extração é completa; a redução para 4 questões vem depois do `ja-no-anki`).
 4. `.pdf`: o script sai com código 2 e pede que você escreva o JSON. Leia o PDF com a ferramenta de leitura e escreva `trabalho/<nome>/questoes.json`: uma lista de objetos `{id, numero, link, disciplina, assunto, tipo, enunciado, alternativas: [{letra, texto, correta}], gabarito, armadilha, comentario, imagensOmitidas, avisos}` (spec §6.1; `tipo` é `multipla` ou `certo_errado`; `id`, `link`, `disciplina`, `assunto`, `gabarito`, `armadilha` e `comentario` podem ser `null`; `alternativas` traz só a correta e a incorreta exibida). Depois rode `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json` (também no modo amostra). Avise o aluno de que PDF é mais lento e de que HTML ou MD saem melhores.
 5. Se o `extrair` terminar com erro, mostre a mensagem ao aluno e pare.
+6. Obsidian: o `extrair` grava em cada questão a lista `pastasObsidian` (as subpastas do cofre da disciplina; vazia quando não há) e avisa quando falta pasta. Não dispare subagentes por cima de um aviso desses:
+   - `cofre do Obsidian não encontrado…`: diga ao aluno (o Google Drive pode não estar montado) e pergunte se ele quer resolver e rodar de novo ou seguir sem o cofre.
+   - `Sem pasta do Obsidian…`: pergunte ao aluno, com a ferramenta de pergunta, uma pergunta por disciplina listada, qual subpasta do cofre ela usa (ofereça as subpastas mais prováveis, listadas com `ls` no cofre, e a opção *Sem pasta*). Para cada pasta escolhida, acrescente `"<disciplina>": "<subpasta>"` em `pastas` (ou uma lista `["<subpasta 1>", "<subpasta 2>"]` quando a disciplina do TEC cobre mais de uma pasta, como a legislação estadual: NF-e, ICMS e LTE; não aponte uma disciplina larga só para a pasta deste caderno, porque o próximo caderno dela pode ser de outro tema) de `config/obsidian.json` e rode `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json` para regravar a pasta nas questões e nos lotes. *Sem pasta* não muda nada: o subagente ainda procura o id no cofre inteiro.
 
-## 2. Já no Anki
+## 2. Questões que já têm cards
 
-Rode sempre `node scripts/ja-no-anki.js trabalho/<nome>`. Com o Anki fechado ele imprime `Anki fechado: seguindo sem verificar duplicatas` e sai com 0: siga em frente. Ele atualiza `config/baralhos.json` e tira dos lotes as questões já no Anki. Se sair com código 2, mostre o erro ao aluno e pare (como no `extrair`).
+Regra do aluno: nunca gerar cards repetidos. Uma questão que já tem cards (no Anki ou num caderno anterior em `trabalho/`) só ganha cards novos se ele disser que quer, e os novos cobrem outro detalhe, ponto ou abordagem.
 
-Modo amostra: só agora, rode `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json --ate 4`. O `questoes.json` já carrega `jaNoAnki`, então sobra exatamente um lote de 4 questões.
+1. Rode sempre `node scripts/ja-no-anki.js trabalho/<nome>`. Ele procura cada questão pelo id exato (ou pelo id do link) no Anki e nos `.cards.json` dos outros cadernos, grava os achados em `cardsExistentes`, tira essas questões dos lotes e atualiza `config/baralhos.json`.
+2. Código 2: mostre a mensagem ao aluno e pare. Com o Anki fechado a mensagem é `Anki fechado: abra o Anki e rode de novo…`: peça que ele abra o Anki e, quando ele confirmar, rode de novo. Não siga sem a verificação.
+3. Se a saída trouxer o bloco `Já têm cards e ficaram fora dos lotes…`, pergunte ao aluno **uma pergunta por questão**, com a ferramenta de pergunta (até 4 perguntas por chamada, até cobrir todas). Cada pergunta mostra o `#id`, o assunto e os cards existentes daquela questão como o bloco listou (origem, pergunta → resposta), e pergunta: **"Quer mais cards para esta questão? Os novos vão cobrir outro detalhe ou abordagem."** Opções: *Não, pular* e *Sim, mais cards*. Nunca libere questão sem a resposta dele.
+4. Junte os ids com *Sim* e rode uma vez `node scripts/mais-cards.js trabalho/<nome> <id> <id> …`. Ele marca `maisCards`, recoloca as questões nos lotes com os `cardsExistentes` (o subagente lê os cards antigos e o validador recusa pergunta igual ou quase igual). Se ninguém recebeu *Sim*, não rode.
+
+Modo amostra: só agora, rode `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json --ate 4`. O `questoes.json` já carrega `cardsExistentes` e `maisCards`, então sobra exatamente um lote de até 4 questões.
 
 ## 3. Informar o resumo
 
-Diga ao aluno, sem esperar resposta, o resumo que o `extrair` imprimiu (`N questões, M puladas (sem gabarito: a; já no Anki: b), K lotes, P pendentes`), atualizado com o que o `ja-no-anki` imprimiu. Se não restar lote pendente, pule o passo 4: o passo 5 roda do mesmo jeito, sobre os `.cards.json` que já existem.
+Diga ao aluno, sem esperar resposta, o resumo que o `extrair` imprimiu (`N questões, M puladas (sem gabarito: a; já têm cards: b), K lotes, P pendentes`), atualizado com o que o `ja-no-anki` e o `mais-cards` imprimiram. Se não restar lote pendente, pule o passo 4: o passo 5 roda do mesmo jeito, sobre os `.cards.json` que já existem.
 
 ## 4. Gerar os cards, um subagente por lote
 
@@ -44,10 +52,10 @@ Antes de qualquer coisa, leia integralmente, nesta ordem, com a ferramenta de le
 O JSON do lote é o conteúdo do item 4; onde as regras dizem que o lote vem na mensagem, considere esse arquivo.
 
 Escreva o resultado em trabalho/<nome>/lotes/lote-NN.cards.json e nada mais. Não altere nenhum outro arquivo. Não escreva no cofre do Obsidian.
-Depois de escrever o arquivo, rode node scripts/validar.js trabalho/<nome> a partir da raiz do projeto; se houver problemas que sejam do seu lote, corrija o seu arquivo e rode de novo até sair ok. Sua resposta final é uma única linha: o caminho do arquivo e quantas questões e cards ele tem.
+Depois de escrever o arquivo, rode node scripts/validar.js trabalho/<nome> a partir da raiz do projeto; se houver problemas que sejam do seu lote, corrija o seu arquivo e rode de novo até sair ok. Sua resposta final tem duas linhas: o caminho do arquivo e quantas questões e cards ele tem; depois, as notas do Obsidian que você usou como fonte (nome do arquivo e #id da questão), ou "nenhuma nota usada".
 ```
 
-Mantenha no máximo 4 subagentes rodando ao mesmo tempo: dispare 4 juntos, e cada vez que um terminar, dispare o próximo lote. Anote o id (ou nome) de cada subagente, ligado ao seu lote, para o passo 5. Espere todos terminarem; a mensagem final de cada um é uma linha (caminho e contagens).
+Mantenha no máximo 4 subagentes rodando ao mesmo tempo: dispare 4 juntos, e cada vez que um terminar, dispare o próximo lote. Anote o id (ou nome) de cada subagente, ligado ao seu lote, para o passo 5. Espere todos terminarem; a mensagem final de cada um são duas linhas (caminho e contagens; notas do Obsidian usadas). Guarde as notas para a entrega.
 
 ## 5. Validar e corrigir
 
@@ -62,7 +70,7 @@ Mantenha no máximo 4 subagentes rodando ao mesmo tempo: dispare 4 juntos, e cad
    - Teste: rode `node scripts/montar.js trabalho/<nome> --baralho "<nome do baralho de teste>"`. Avise que todas as linhas levam esse baralho e que, depois de conferir, ele apaga as notas de teste no Anki e pede o arquivo final (você roda de novo sem `--baralho`, sem gerar cards de novo: os `.cards.json` continuam em `trabalho/`).
    - Final: rode `node scripts/montar.js trabalho/<nome>`.
    Os dois gravam `saida/<nome>-cards.txt` e `saida/<nome>-relatorio.md` e imprimem `saida/<nome>-cards.txt: N cards de M questões`.
-2. Leia `saida/<nome>-relatorio.md` e entregue ao aluno: o caminho completo do `.txt`, um resumo curto do relatório (cards gerados, questões puladas e por quê, avisos, o que você corrigiu à mão, se houve) e estes lembretes de importação:
+2. Leia `saida/<nome>-relatorio.md` e entregue ao aluno: o caminho completo do `.txt`, um resumo curto do relatório (cards gerados, questões puladas e por quê, avisos, o que você corrigiu à mão, se houve), quantas questões usaram nota do Obsidian e quais (do relato dos subagentes) e estes lembretes de importação:
    - No Anki: Arquivo > Importar, escolha o `.txt`.
    - Confira o tipo de nota (`Card Certo/Errado`), o separador (TAB) e se "Permitir HTML nos campos" está marcado.
    - Em "Duplicatas", escolha ignorar. Baralho e etiqueta já vêm no arquivo.
@@ -71,8 +79,8 @@ Mantenha no máximo 4 subagentes rodando ao mesmo tempo: dispare 4 juntos, e cad
 
 ## Modo `--amostra`
 
-Execute os passos 1 a 6; as únicas diferenças são o reagrupamento `--so-lotes --ate 4` depois do `ja-no-anki` (passo 2) e a apresentação no chat ao final. A sequência é: `node scripts/extrair.js "<arquivo>"`, `node scripts/ja-no-anki.js trabalho/<nome>`, `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json --ate 4`, subagente do lote, `validar`, `montar`. Assim o aluno também pode importar o `.txt` da amostra num baralho de teste e ver o visual.
+Execute os passos 1 a 6; as únicas diferenças são o reagrupamento `--so-lotes --ate 4` depois do `ja-no-anki` (passo 2) e a apresentação no chat ao final. A sequência é: `node scripts/extrair.js "<arquivo>"`, `node scripts/ja-no-anki.js trabalho/<nome>`, as perguntas sobre questões que já têm cards e o `mais-cards` (se houver *Sim*), `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json --ate 4`, subagente do lote, `validar`, `montar`. Assim o aluno também pode importar o `.txt` da amostra num baralho de teste e ver o visual.
 
-No modo amostra a pergunta do passo 6.1 vale igual (teste ou final). Em vez da entrega do passo 6.2, mostre os cards no chat, como texto: para cada questão, `#id` (ou o número, sem id) e a essência das alternativas em uma linha; depois, para cada card, tipo, pergunta, resposta e explicação, com a marcação como está. Termine com o caminho do `.txt` da amostra e com a frase: depois da aprovação, a sessão apaga `trabalho/<nome>/` e `saida/<nome>-*` e roda o comando completo (`/gerar-cards "<arquivo>"`).
+No modo amostra a pergunta do passo 6.1 vale igual (teste ou final). Em vez da entrega do passo 6.2, mostre os cards no chat, como texto: para cada questão, `#id` (ou o número, sem id) e a essência das alternativas em uma linha; depois, para cada card, tipo, pergunta, resposta e explicação, com a marcação como está. Termine com o caminho do `.txt` da amostra e com a frase: depois da aprovação, a sessão apaga `trabalho/<nome>/` e `saida/<nome>-*` e roda o comando completo (`/gerar-cards "<arquivo>"`). Se a amostra foi importada num baralho de teste, lembre o aluno de apagar essas notas no Anki antes do comando completo: senão o `ja-no-anki` as acha e trata as questões da amostra como "já têm cards".
 
 Só apague depois de perguntar ao aluno e ele aprovar; nunca apague sem perguntar. Se ele pedir ajustes, aplique-os em `prompt/regras-cards.md`, com um commit próprio, antes da rodada completa.
