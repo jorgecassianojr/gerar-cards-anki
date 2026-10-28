@@ -18,9 +18,10 @@ Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de que
 
 ## Regras do projeto
 
-- Só Node 26, sem npm: nada de dependências nem `npm install`. Testes com `npm test` (`node --test`); hoje 175 passando.
+- Só Node 26, sem npm: nada de dependências nem `npm install`. Testes com `npm test` (`node --test`); hoje 177 passando.
 - TDD para mudança de comportamento; commits `tipo: descrição` em português.
 - O cofre do Obsidian é somente leitura: nunca criar, editar, mover nem apagar nada nele.
+- Em todo caderno, consultar o cofre é obrigatório: sem cofre (`cofre do Obsidian não encontrado`, código 2 no `extrair`, ou um subagente que não o acha), pergunte ao aluno e nunca prossiga sem ele, nem ofereça prosseguir.
 - Toda questão chega à pasta certa do cofre: o `extrair` grava `pastasObsidian` e avisa `Sem pasta do Obsidian`; com o aviso, pare e pergunte ao aluno, acrescente o apelido e rode `extrair --so-lotes`. Disciplina larga do TEC (ex.: legislação estadual, "AFO, Direito Financeiro e Contabilidade Pública") aponta para uma lista de pastas, nunca só para a do caderno da vez. A entrega lista as notas que os subagentes usaram.
 - Baralho dito no pedido ("baralho final", "Baralho CASP"): não pergunte teste/final; baralho nomeado → `montar.js --baralho "<baralho>"`.
 - Extensão mudou de formato ("formato não reconhecido" num caderno real): regere as fixtures e ajuste os extratores com TDD (seção 13 de `docs/DOCUMENTACAO.md`).
@@ -34,4 +35,4 @@ Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de que
 
 ## Próximo passo sugerido
 
-Na próxima rodada, regerar os cadernos que saíram sem consulta à pasta do cofre (Direito Constitucional, Economia, Reforma Tributária, TI - Info; pendência C1). Depois, guardar a etiqueta da resposta do aluno (ideia 9 da seção 12) e pôr as notas do Obsidian usadas no relatório (ideia 4).
+Guardar a etiqueta da resposta do aluno (ideia 9 da seção 12) e pôr as notas do Obsidian usadas no relatório (ideia 4).

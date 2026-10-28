@@ -99,12 +99,34 @@ test("disciplina sem pasta no cofre gera aviso com a contagem", () => {
   assert.match(saida, /config\/obsidian\.json/);
 });
 
-test("cofre inexistente gera aviso e as questões ficam sem pasta", () => {
+// Regra do aluno: nunca gerar cards sem consultar o cofre.
+test("cofre inexistente para com código 2 e não grava nada", () => {
   const cwd = novoCwd();
   writeFileSync(path.join(cwd, "config", "obsidian.json"), JSON.stringify({ cofre: path.join(cwd, "nao-existe"), pastas: {} }));
-  const saida = rodar(cwd, "caderno.html");
-  assert.match(saida, /cofre do Obsidian não encontrado/);
-  assert.ok(lerJson(cwd, "trabalho", "caderno", "questoes.json").every((q) => q.pastasObsidian.length === 0));
+  const r = spawnSync(process.execPath, [script, "caderno.html"], { cwd, encoding: "utf8", env: env(cwd) });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /cofre do Obsidian não encontrado/);
+  assert.doesNotMatch(r.stderr, /at .*\.js:\d+/);
+  assert.ok(!existsSync(path.join(cwd, "trabalho")));
+});
+
+test("config do Obsidian ausente para com código 2", () => {
+  const cwd = novoCwd();
+  rmSync(path.join(cwd, "config", "obsidian.json"));
+  const r = spawnSync(process.execPath, [script, "caderno.html"], { cwd, encoding: "utf8", env: env(cwd) });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /config do Obsidian não encontrado/);
+});
+
+test("--so-lotes com cofre inexistente também para sem tocar nos arquivos", () => {
+  const cwd = novoCwd();
+  rodar(cwd, "caderno.html");
+  const q = path.join(cwd, "trabalho", "caderno", "questoes.json");
+  const antes = readFileSync(q, "utf8");
+  writeFileSync(path.join(cwd, "config", "obsidian.json"), JSON.stringify({ cofre: path.join(cwd, "nao-existe"), pastas: {} }));
+  const r = spawnSync(process.execPath, [script, "--so-lotes", path.join("trabalho", "caderno", "questoes.json")], { cwd, encoding: "utf8", env: env(cwd) });
+  assert.equal(r.status, 2);
+  assert.equal(readFileSync(q, "utf8"), antes);
 });
 
 test("--so-lotes anota a pasta e regrava o questoes.json", () => {

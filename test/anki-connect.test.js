@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSy
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { envComCofre } from "./cofre-falso.js";
 import { consultaJaNoAnki, contarNotas, invocar, cardsDasNotas } from "../scripts/lib/anki-connect.js";
 
 const extrair = fileURLToPath(new URL("../scripts/extrair.js", import.meta.url));
@@ -89,7 +90,7 @@ function novoTrabalho() {
   const dir = mkdtempSync(path.join(tmpdir(), "ja-no-anki-"));
   criados.push(dir);
   copyFileSync(fixture, path.join(dir, "caderno.html"));
-  execFileSync(process.execPath, [extrair, "caderno.html"], { cwd: dir });
+  execFileSync(process.execPath, [extrair, "caderno.html"], { cwd: dir, env: envComCofre(dir) });
   return dir;
 }
 

@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync, copyFileSync, rmSync } from "
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { envComCofre } from "./cofre-falso.js";
 
 const extrair = fileURLToPath(new URL("../scripts/extrair.js", import.meta.url));
 const cli = fileURLToPath(new URL("../scripts/mais-cards.js", import.meta.url));
@@ -21,12 +22,12 @@ function novoTrabalho() {
   const cwd = mkdtempSync(path.join(tmpdir(), "mais-cards-"));
   criados.push(cwd);
   copyFileSync(fixture, path.join(cwd, "caderno.html"));
-  execFileSync(process.execPath, [extrair, "caderno.html"], { cwd });
+  execFileSync(process.execPath, [extrair, "caderno.html"], { cwd, env: envComCofre(cwd) });
   const base = path.join(cwd, "trabalho", "caderno");
   const questoes = lerJson(base, "questoes.json")
     .map((q) => (["1001", "1002"].includes(q.id) ? { ...q, cardsExistentes: EXISTENTES } : q));
   writeFileSync(path.join(base, "questoes.json"), JSON.stringify(questoes));
-  execFileSync(process.execPath, [extrair, "--so-lotes", "trabalho/caderno/questoes.json"], { cwd });
+  execFileSync(process.execPath, [extrair, "--so-lotes", "trabalho/caderno/questoes.json"], { cwd, env: envComCofre(cwd) });
   return { cwd, base };
 }
 const rodar = (cwd, ...args) => spawnSync(process.execPath, [cli, "trabalho/caderno", ...args], { cwd, encoding: "utf8" });

@@ -62,15 +62,16 @@ function resumo(questoes, dirLotes) {
   return `${questoes.length} questões, ${semGabarito + jaTemCards} puladas (sem gabarito: ${semGabarito}; já têm cards: ${jaTemCards}), ${lotes} lotes, ${lotesPendentes(dirLotes).length} pendentes`;
 }
 
-// Pastas do cofre que existem de fato (só leitura); cofre ausente = nenhuma pasta, com aviso.
+// Pastas do cofre que existem de fato (só leitura). Regra do aluno: sem cofre, nada de cards; para antes de gravar.
 function lerCofre() {
   const arquivoConfig = path.join(dirConfig, "obsidian.json");
-  if (!existsSync(arquivoConfig)) return { pastas: {}, subpastas: [], aviso: `config do Obsidian não encontrado: ${arquivoConfig}` };
+  if (!existsSync(arquivoConfig)) falhar(`config do Obsidian não encontrado: ${arquivoConfig}`);
   const { cofre, pastas = {} } = lerJson(arquivoConfig);
   const subpastas = listarSubpastas(cofre);
-  return subpastas === null
-    ? { pastas, subpastas: [], aviso: `cofre do Obsidian não encontrado: ${cofre}; os subagentes não vão consultar notas` }
-    : { pastas, subpastas, aviso: null };
+  if (subpastas === null) {
+    falhar(`cofre do Obsidian não encontrado: ${cofre}\nOs cards não são gerados sem consultar o cofre: confira se o Google Drive está montado e rode de novo.`);
+  }
+  return { pastas, subpastas };
 }
 
 function avisoSemPasta(anotadas) {
@@ -105,6 +106,5 @@ const dirLotes = path.join(dirBase, "lotes");
 const elegiveis = questoes.filter((q) => motivoPulo(q) === null);
 gravarLotes(dirLotes, ate === null ? elegiveis : elegiveis.slice(0, ate));
 console.log(resumo(questoes, dirLotes));
-for (const aviso of [cofre.aviso, cofre.aviso ? null : avisoSemPasta(questoes)]) {
-  if (aviso) console.log(aviso);
-}
+const aviso = avisoSemPasta(questoes);
+if (aviso) console.log(aviso);

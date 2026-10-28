@@ -1,6 +1,6 @@
 # gerar-cards-anki — documentação do projeto
 
-Estado em 2026-10-28, `main`, 175 testes passando (formato novo do HTML da extensão, seção 6).
+Estado em 2026-10-28, `main`, 177 testes passando (cofre do Obsidian obrigatório, seção 7.1).
 Repositório: https://github.com/jorgecassianojr/gerar-cards-anki
 
 Este documento registra o que o projeto faz, como foi construído, por que cada decisão foi tomada, o que está pendente e como continuar. É a referência para retomar o trabalho. O desenho original está em `docs/superpowers/specs/2026-10-22-gerar-cards-anki-design.md` e o plano em `docs/superpowers/plans/2026-10-22-gerar-cards-anki.md`; onde o código divergiu deles, vale o que está aqui (ver seção 9).
@@ -32,7 +32,7 @@ Detalhes de uso para o aluno estão no `README.md`.
 | Node.js 26 | sistema | roda os scripts e os testes | nada funciona |
 | Claude Code | sistema | executa a skill e os subagentes que escrevem os cards | sem geração de cards |
 | Extensão TEC | `C:\Claude-Code\extensao-tec` | produz o HTML/MD de entrada; o formato alvo é o de `extensao-chrome/src/render/html.js` e `markdown.js` (versão de 2026-10, com atributos nas divs e etiqueta da resposta do aluno; o formato antigo continua aceito) | sem entrada; se o formato mudar, o extrator quebra ("formato não reconhecido"): regerar as fixtures (seção 13, item 5) |
-| Cofre do Obsidian | `D:\Google Drive\03-Inteligência Artificial (IA)\Obsidian - Material Concursos` | **somente leitura**: resoluções prontas de questões, por id ou pelas pastas `pastasObsidian` | o `extrair` avisa `cofre do Obsidian não encontrado` e a skill pergunta; sem cofre, cards só do enunciado e do comentário |
+| Cofre do Obsidian | `D:\Google Drive\03-Inteligência Artificial (IA)\Obsidian - Material Concursos` | **somente leitura**: resoluções prontas de questões, por id ou pelas pastas `pastasObsidian` | **obrigatório** (regra do aluno, 2026-10-28): o `extrair` para com código 2 (`cofre do Obsidian não encontrado`), o subagente não escreve cards, e a skill pergunta ao aluno e não segue sem o cofre |
 | Anki + tipo de nota `Card Certo/Errado` | `C:\Users\Jorge\AppData\Local\Programs\Anki` | recebe o TXT; o template dá cores, caixas, tabelas e o rodapé do TEC | o TXT importa, mas sem o visual |
 | AnkiConnect (complemento `2055492159`) | Anki, `localhost:8765` | achar os cards que o aluno já tem de cada questão e atualizar a lista de baralhos | `ja-no-anki` para (código 2) e pede para abrir o Anki |
 
@@ -182,7 +182,7 @@ node scripts/extrair.js "<arquivo.html|.md>" [--ate N]
 node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json [--ate N]
 ```
 
-Imprime `N questões, M puladas (sem gabarito: a; já têm cards: b), K lotes, P pendentes`. Grava `pastasObsidian` em cada questão (também com `--so-lotes`, que por isso regrava o `questoes.json`: `ja-no-anki` e `mais-cards` refazem os lotes a partir dele) e avisa `Sem pasta do Obsidian`, com as disciplinas sem pasta e quantas questões cada uma tem, ou `cofre do Obsidian não encontrado`. A skill para nesses avisos e pergunta ao aluno. PDF sai com código 2 e a instrução para o Claude escrever o `questoes.json` à mão. `questoes.json` é sempre regravado; ver retomada em 7.5.
+Imprime `N questões, M puladas (sem gabarito: a; já têm cards: b), K lotes, P pendentes`. Grava `pastasObsidian` em cada questão (também com `--so-lotes`, que por isso regrava o `questoes.json`: `ja-no-anki` e `mais-cards` refazem os lotes a partir dele) e avisa `Sem pasta do Obsidian`, com as disciplinas sem pasta e quantas questões cada uma tem; a skill para no aviso e pergunta ao aluno. Sem `config/obsidian.json` ou sem o cofre, sai com código 2 antes de gravar qualquer coisa (`cofre do Obsidian não encontrado`): regra do aluno, nenhum card sem consultar o cofre. Os testes que rodam o `extrair` usam um cofre falso (`test/cofre-falso.js`). PDF sai com código 2 e a instrução para o Claude escrever o `questoes.json` à mão. `questoes.json` é sempre regravado; ver retomada em 7.5.
 
 ### 7.2 `ja-no-anki.js`
 
@@ -268,6 +268,8 @@ Em 2026-10-22 a amostra das 4 primeiras questões do caderno `TI Errei(Caderno f
 | Pasta do Obsidian resolvida no `extrair` (`pastasObsidian`), não pelo subagente; aviso e pergunta quando falta | o subagente pulava a pasta calado quando o nome do TEC não batia com a chave (4 cadernos sem consulta à pasta) | apelido novo a cada nome de disciplina diferente do TEC (o aviso pede) |
 | Disciplina larga do TEC aponta para lista de pastas (`["Auditoria NFE", "ICMS", "LTE Geral"]`, `["CASP", "AFO"]`), não para a pasta do caderno da vez | o mesmo nome cobre cadernos de temas diferentes; apontar para uma pasta mandaria o próximo caderno para a errada sem aviso | o subagente lê mais pastas (grep barato) |
 | Subagente relata as notas do Obsidian usadas; a entrega as lista | o aluno quer saber se o cofre foi consultado | as notas não ficam no relatório em arquivo (ideia 4 da seção 12) |
+| Sem cofre não há cards: `extrair` sai com 2, subagente não escreve, skill pergunta e não oferece seguir | regra do aluno (2026-10-28): consultar o Obsidian em todo caderno e nunca prosseguir sem ele | com o Drive desmontado nada roda até o aluno resolver |
+| Cadernos de 26/10 e de Constitucional (28/10) gerados sem consulta à pasta do cofre ficam como estão | decisão do aluno: usa os cards que já tem | nenhum |
 | `config/baralhos.json` versionado com os 16 baralhos reais | a primeira execução não exige o Anki aberto | o arquivo muda quando `ja-no-anki` roda (árvore suja) |
 | Testes usam `test/fixtures/baralhos.json` | não depender do arquivo vivo do aluno | nenhum |
 
@@ -298,7 +300,6 @@ Da revisão final, deixadas para depois (não bloqueiam o uso):
 
 | # | Onde | Problema | Correção sugerida |
 |---|---|---|---|
-| C1 | `trabalho/` (dados, não código) | Cadernos gerados antes de 2026-10-28 sem consulta à pasta do cofre (a disciplina do TEC não batia com a chave): Direito Constitucional, Economia, Reforma Tributária, TI - Info. A busca pelo id no cofre inteiro rodou. Nos outros cadernos de 26/10 a pasta existia, mas os subagentes não relatavam as notas usadas. | Na próxima rodada desses cadernos, o `extrair` já resolve as pastas. O aluno decidiu não regerar agora. |
 | M8 | `scripts/extrair.js` | O `extrair` cria lotes com todas as questões, antes da verificação; se o `ja-no-anki` falhar, só a skill (que para) impede gerar cards repetidos. O `extrair` também apaga o `maisCards` ainda não gerado, e o aluno é perguntado de novo. | Preservar `maisCards` por id, ou um marcador "verificado" que `validar` e `montar` exijam. |
 | M9 | `scripts/lib/montar-txt.js` | Questão gerada neste caderno e depois achada no Anki (o aluno importou o TXT e rodou o `ja-no-anki` de novo) some do TXT; só o relatório avisa ("Já tinham cards"). É o comportamento desejado se as notas são as importadas deste caderno; com notas de um baralho de teste não apagadas, perde cards. | A skill lembra de apagar o baralho de teste; se incomodar, comparar as notas achadas com o próprio `.cards.json`. |
 | M3 | `scripts/lib/caderno-disco.js:15-19` | JSON mal formado do LLM vira só "cards.json inválido" | incluir `erro.message` |
@@ -334,7 +335,7 @@ Em ordem sugerida:
 ## 13. Como continuar (checklist para uma sessão nova)
 
 1. Ler `CLAUDE.md` e este documento.
-2. `npm test` deve dar 175 passando antes de mexer.
+2. `npm test` deve dar 177 passando antes de mexer.
 3. Mudança em script: teste primeiro (TDD), `npm test`, commit `tipo: descrição` em português.
 4. Mudança no prompt: rodar a amostra (`/gerar-cards --amostra …`) e mostrar os cards ao aluno antes de usar no caderno inteiro.
 5. Mudança no formato da extensão (ou "formato não reconhecido" num caderno novo): conferir o caminho dos renderers em `scripts/dev/gerar-fixtures.mjs` (hoje `extensao-tec/extensao-chrome/src/render/`), atualizar `test/fixtures/questoes-sinteticas.json` se preciso, regerar com `node scripts/dev/gerar-fixtures.mjs`, ver o que o `npm test` quebra e ajustar os extratores (TDD).

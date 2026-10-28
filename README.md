@@ -60,6 +60,8 @@ Se você já disser no pedido, o `/gerar-cards` não pergunta: "baralho final" u
 
 Cada subagente procura a questão no seu cofre: primeiro pelo id no cofre inteiro, depois por termos do assunto nas pastas da disciplina. O `extrair.js` liga a disciplina do TEC à pasta do cofre (nome igual, trecho antes de " - " ou de " (", ou um apelido em `config/obsidian.json`). Se uma disciplina ficar sem pasta, ele avisa `Sem pasta do Obsidian`, e o `/gerar-cards` pergunta qual pasta usar antes de gerar. No fim, a resposta lista quais questões usaram nota e quais.
 
+Consultar o cofre é obrigatório: se ele não for achado (por exemplo, com o Google Drive desmontado), o `extrair.js` para com `cofre do Obsidian não encontrado`, nenhum card é gerado e o `/gerar-cards` pergunta a você o que fazer. Resolva e peça de novo.
+
 O projeto nunca importa nada sozinho e nunca escreve no seu cofre do Obsidian (que só é lido, para aproveitar as resoluções que você já tem lá).
 
 ## O que o relatório lista

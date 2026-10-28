@@ -75,6 +75,8 @@ O gabarito informado é a referência: os cards ensinam o que a banca cobra. Use
 
 Muitas questões já estão comentadas no cofre do Obsidian do aluno, e a resolução que está lá poupa raciocínio. Leia uma vez `config/obsidian.json`, na raiz do projeto: "cofre" é a pasta do cofre. As subpastas de cada questão já vêm prontas no campo "pastasObsidian" do lote: não as deduza do nome da disciplina.
 
+Consultar o cofre é obrigatório. Antes de escrever qualquer card, confira que a pasta do cofre existe. Se não existir (ou o grep falhar por não achar o caminho), não escreva o `.cards.json`: sua resposta final é uma linha só, `cofre do Obsidian não encontrado: <caminho>`, e a sessão pergunta ao aluno.
+
 Para cada questão do lote:
 
 1. Se a questão tem "id", procure o id no cofre inteiro (o link do TEC costuma estar na nota):
