@@ -11,16 +11,19 @@ Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de que
 ## Estrutura
 
 - `scripts/`: CLIs `extrair.js`, `ja-no-anki.js`, `mais-cards.js`, `validar.js`, `montar.js`; `scripts/lib/` tem o núcleo puro e testado.
-- `prompt/regras-cards.md`: prompt dos subagentes que escrevem os cards (porta de `extensao-tec/src/lib/anki-regras.js`).
-- `config/obsidian.json` (cofre e pastas) e `config/baralhos.json` (baralhos; `ja-no-anki` regrava).
+- `prompt/regras-cards.md`: prompt dos subagentes que escrevem os cards (porta de `extensao-tec/extensao-chrome/src/lib/anki-regras.js`).
+- `config/obsidian.json` (cofre e apelidos disciplina → pasta ou lista de pastas) e `config/baralhos.json` (baralhos; `ja-no-anki` regrava).
 - `entrada/`, `trabalho/<nome>/` (questoes.json, lotes/), `saida/`: fora do git.
-- `test/` com `test/fixtures/` geradas por `scripts/dev/gerar-fixtures.mjs` a partir dos renderers da extensão.
+- `test/` com `test/fixtures/` geradas por `scripts/dev/gerar-fixtures.mjs` a partir dos renderers da extensão (`extensao-tec/extensao-chrome/src/render/`).
 
 ## Regras do projeto
 
-- Só Node 26, sem npm: nada de dependências nem `npm install`. Testes com `npm test` (`node --test`); hoje 174 passando.
+- Só Node 26, sem npm: nada de dependências nem `npm install`. Testes com `npm test` (`node --test`); hoje 175 passando.
 - TDD para mudança de comportamento; commits `tipo: descrição` em português.
 - O cofre do Obsidian é somente leitura: nunca criar, editar, mover nem apagar nada nele.
+- Toda questão chega à pasta certa do cofre: o `extrair` grava `pastasObsidian` e avisa `Sem pasta do Obsidian`; com o aviso, pare e pergunte ao aluno, acrescente o apelido e rode `extrair --so-lotes`. Disciplina larga do TEC (ex.: legislação estadual, "AFO, Direito Financeiro e Contabilidade Pública") aponta para uma lista de pastas, nunca só para a do caderno da vez. A entrega lista as notas que os subagentes usaram.
+- Baralho dito no pedido ("baralho final", "Baralho CASP"): não pergunte teste/final; baralho nomeado → `montar.js --baralho "<baralho>"`.
+- Extensão mudou de formato ("formato não reconhecido" num caderno real): regere as fixtures e ajuste os extratores com TDD (seção 13 de `docs/DOCUMENTACAO.md`).
 - Não importar no Anki pelo AnkiConnect: o aluno importa o arquivo. O AnkiConnect só é lido (`version`, `findNotes`, `notesInfo`, `deckNames`), e só por `ja-no-anki.js`.
 - Nada de cards repetidos: questão que já tem cards (Anki ou outro caderno em `trabalho/`, busca por id exato ou id do link) só ganha cards novos se o aluno disser sim, perguntado uma questão por vez, e os novos cobrem outro detalhe ou abordagem. Anki fechado: parar, não seguir sem verificar.
 - Subagentes de geração herdam modelo e esforço da sessão: não fixe `model` nem `effort`. Passe a eles os caminhos dos arquivos, não o texto colado.
@@ -31,4 +34,4 @@ Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de que
 
 ## Próximo passo sugerido
 
-Conferir a busca por id contra o Anki real (com o Anki aberto: `findNotes` com `consultaJaNoAnki` de uma questão já importada deve achá-la) e rodar a amostra com o prompt novo antes do caderno inteiro.
+Na próxima rodada, regerar os cadernos que saíram sem consulta à pasta do cofre (Direito Constitucional, Economia, Reforma Tributária, TI - Info; pendência C1). Depois, guardar a etiqueta da resposta do aluno (ideia 9 da seção 12) e pôr as notas do Obsidian usadas no relatório (ideia 4).

@@ -6,6 +6,8 @@ Transforma um caderno de questões do TEC Concursos em um arquivo `.txt` que voc
 
 Na extensão do TEC, exporte o caderno com gabarito e comentários. Prefira **HTML**; Markdown também funciona. PDF funciona, mas é mais lento (o Claude lê o PDF e monta as questões à mão).
 
+Os cards miram a alternativa incorreta que o arquivo mostra. Para que ela seja a **sua** resposta, exporte nos modos "erradas" ou "última resolução"; no modo "tudo" a extensão mostra a incorreta mais marcada pelos usuários do site.
+
 ## 2. Colocar na pasta `entrada/`
 
 Copie o arquivo para `entrada/` neste projeto.
@@ -50,6 +52,14 @@ Todas as notas do `-cards.txt` vão para o baralho `Teste` (o Anki cria se não 
 
 Alternativa: apague à mão a linha `#deck column:5` do TXT; aí o baralho escolhido na tela de importação vale para todas as notas.
 
+### Escolher o baralho no próprio pedido
+
+Se você já disser no pedido, o `/gerar-cards` não pergunta: "baralho final" usa o baralho de cada disciplina; um nome ("Baralho CASP", "Baralho NF-e ECD") põe o caderno inteiro nesse baralho (`montar.js --baralho "CASP"`).
+
+## Notas do Obsidian
+
+Cada subagente procura a questão no seu cofre: primeiro pelo id no cofre inteiro, depois por termos do assunto nas pastas da disciplina. O `extrair.js` liga a disciplina do TEC à pasta do cofre (nome igual, trecho antes de " - " ou de " (", ou um apelido em `config/obsidian.json`). Se uma disciplina ficar sem pasta, ele avisa `Sem pasta do Obsidian`, e o `/gerar-cards` pergunta qual pasta usar antes de gerar. No fim, a resposta lista quais questões usaram nota e quais.
+
 O projeto nunca importa nada sozinho e nunca escreve no seu cofre do Obsidian (que só é lido, para aproveitar as resoluções que você já tem lá).
 
 ## O que o relatório lista
@@ -66,7 +76,7 @@ O `ja-no-anki.js` para com `Anki fechado: abra o Anki e rode de novo`: sem o Ank
 
 ## Configuração
 
-- `config/obsidian.json`: pasta do cofre e a pasta de cada disciplina.
+- `config/obsidian.json`: pasta do cofre e apelidos de disciplina → pasta (ou lista de pastas, quando o nome do TEC cobre mais de uma, como a legislação estadual: Auditoria NFE, ICMS e LTE Geral).
 - `config/baralhos.json`: baralhos do Anki (atualizado pelo `ja-no-anki.js` com o Anki aberto).
 - `prompt/regras-cards.md`: as regras que os subagentes seguem ao escrever os cards.
 
