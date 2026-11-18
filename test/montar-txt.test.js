@@ -94,12 +94,12 @@ test("questão que já tem cards e imagem omitida entram nos totais", () => {
   assert.match(relatorio, /#1004/);
 });
 
-function novoTrabalho(cardsJson) {
+function novoTrabalho(cardsJson, questoes = todas) {
   const cwd = mkdtempSync(path.join(tmpdir(), "montar-"));
   criados.push(cwd);
   const lotesDir = path.join(cwd, "trabalho", "c1", "lotes");
   mkdirSync(lotesDir, { recursive: true });
-  writeFileSync(path.join(cwd, "trabalho", "c1", "questoes.json"), JSON.stringify(todas));
+  writeFileSync(path.join(cwd, "trabalho", "c1", "questoes.json"), JSON.stringify(questoes));
   writeFileSync(path.join(lotesDir, "lote-01.json"), JSON.stringify(lotes[0]));
   writeFileSync(path.join(lotesDir, "lote-01.cards.json"), JSON.stringify(cardsJson));
   return cwd;
@@ -184,4 +184,59 @@ test("questão liberada com maisCards no lote entra no TXT e no relatório, mesm
   assert.deepEqual(totais.puladas.jaTemCards, []);
   assert.deepEqual(totais.maisCards, ["1002"]);
   assert.ok(relatorio.includes("**Mais cards a pedido do aluno:**\n- [#1002]"), relatorio);
+});
+
+const ADM = "Administração Geral e Pública";
+const comAdm = todas.map((q) => (q.id === "1006" ? { ...q, disciplina: ADM, assunto: "BPM" } : q));
+
+test("baralho que não existe no Anki aparece em baralhosNovos com as questões; sem disciplina não conta", () => {
+  const { totais, baralhosNovos } = montarTxt({ questoes: comAdm, cards, lotes, baralhos: BARALHOS });
+  assert.deepEqual(totais.porBaralho, { TI: 8, "": 2, [ADM]: 2 });
+  assert.deepEqual(baralhosNovos, [{ baralho: ADM, cards: 2, questoes: [{ id: "1006", assunto: "BPM", link: comAdm.find((q) => q.id === "1006").link }] }]);
+  assert.deepEqual(montarTxt({ questoes: todas, cards, lotes, baralhos: BARALHOS }).baralhosNovos, []);
+});
+
+test("destinos troca o baralho novo por um existente, ou o confirma repetindo o nome", () => {
+  const paraTi = montarTxt({ questoes: comAdm, cards, lotes, baralhos: BARALHOS, destinos: { [ADM]: "TI" } });
+  assert.deepEqual(paraTi.baralhosNovos, []);
+  assert.deepEqual(paraTi.totais.porBaralho, { TI: 10, "": 2 });
+  const criar = montarTxt({ questoes: comAdm, cards, lotes, baralhos: BARALHOS, destinos: { [ADM]: ADM } });
+  assert.deepEqual(criar.baralhosNovos, []);
+  assert.deepEqual(criar.totais.porBaralho, { TI: 8, "": 2, [ADM]: 2 });
+});
+
+test("baralhoFixo dispensa a checagem de baralho novo", () => {
+  const { baralhosNovos } = montarTxt({ questoes: comAdm, cards, lotes, baralhos: BARALHOS, baralhoFixo: "Teste Anki" });
+  assert.deepEqual(baralhosNovos, []);
+});
+
+test("CLI: baralho novo sem --destino sai com 2, lista as questões e não grava", () => {
+  const cwd = novoTrabalho({ questoes: elegiveis.map(cardsDe) }, comAdm);
+  const r = rodar(cwd, path.join("trabalho", "c1"));
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.match(r.stderr, /Baralho novo/);
+  assert.match(r.stderr, /"Administração Geral e Pública" • 1 questão, 2 cards/);
+  assert.match(r.stderr, /#1006 • BPM/);
+  assert.match(r.stderr, /--destino/);
+  assert.ok(!existsSync(path.join(cwd, "saida")));
+});
+
+test("CLI: --destino leva o baralho novo para um existente, ou cria repetindo o nome", () => {
+  const cwd = novoTrabalho({ questoes: elegiveis.map(cardsDe) }, comAdm);
+  const r = rodar(cwd, path.join("trabalho", "c1"), "--destino", `${ADM}=TI`);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const lerColuna = () => lerTxtAnki(readFileSync(path.join(cwd, "saida", "c1-cards.txt"), "utf8")).map((l) => l[4]);
+  assert.ok(!lerColuna().includes(ADM));
+  const r2 = rodar(cwd, "--destino", `${ADM}=${ADM}`, path.join("trabalho", "c1"));
+  assert.equal(r2.status, 0, r2.stdout + r2.stderr);
+  assert.equal(lerColuna().filter((b) => b === ADM).length, 2);
+});
+
+test("CLI: --destino sem = ou sem valor sai com 2 e uso", () => {
+  const cwd = novoTrabalho({ questoes: elegiveis.map(cardsDe) }, comAdm);
+  for (const args of [["--destino"], ["--destino", "TI"], ["--destino", "=TI"], ["--destino", `${ADM}=`]]) {
+    const r = rodar(cwd, path.join("trabalho", "c1"), ...args);
+    assert.equal(r.status, 2, args.join(" "));
+    assert.match(r.stderr, /uso:/);
+  }
 });

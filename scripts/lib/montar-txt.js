@@ -58,8 +58,19 @@ function montarRelatorio({ nome, totalCaderno, totais, puladas, maisCards, image
   ].join("\n");
 }
 
-export function montarTxt({ questoes, cards, lotes, baralhos, nome = "caderno", baralhoFixo = "" }) {
+// Baralho que não existe no Anki, nem foi escolhido pelo aluno em --destino: o aluno decide antes de criar.
+function anotarBaralhoNovo(novos, { baralho, questao, nCards, baralhos, aprovados }) {
+  if (baralho === "" || baralhos.includes(baralho) || aprovados.has(baralho)) return;
+  const grupo = novos.get(baralho) ?? { baralho, cards: 0, questoes: [] };
+  grupo.cards += nCards;
+  grupo.questoes.push({ id: rotulo(questao), assunto: questao.assunto ?? "", link: questao.link ?? "" });
+  novos.set(baralho, grupo);
+}
+
+export function montarTxt({ questoes, cards, lotes, baralhos, nome = "caderno", baralhoFixo = "", destinos = {} }) {
   const porChave = new Map(questoes.map((q) => [chave(q), q]));
+  const aprovados = new Set(Object.values(destinos));
+  const novos = new Map();
   const linhas = [];
   const geradas = [];
   const maisCards = [];
@@ -75,7 +86,9 @@ export function montarTxt({ questoes, cards, lotes, baralhos, nome = "caderno", 
       // Liberada pelo aluno vale pelo lote: o questoes.json pode ter sido reextraído depois.
       const liberada = entrada.maisCards === true || questao.maisCards === true;
       if (motivoPulo({ ...questao, maisCards: liberada }) !== null) continue;
-      const baralho = baralhoFixo || escolherBaralho(questao.disciplina, dados.baralho, baralhos);
+      const escolhido = escolherBaralho(questao.disciplina, dados.baralho, baralhos);
+      const baralho = baralhoFixo || (destinos[escolhido] ?? escolhido);
+      if (!baralhoFixo) anotarBaralhoNovo(novos, { baralho, questao, nCards: dados.cards.length, baralhos, aprovados });
       const etiqueta = etiquetaAssunto(questao.disciplina, questao.assunto);
       geradas.push(questao);
       if (liberada) maisCards.push(questao);
@@ -110,5 +123,5 @@ export function montarTxt({ questoes, cards, lotes, baralhos, nome = "caderno", 
     baralhoFixo,
   });
   const txt = CABECALHO_ANKI + linhas.map((l) => `${l}\n`).join("");
-  return { txt, relatorio, totais: { ...totais, puladas, maisCards: ids(maisCards) } };
+  return { txt, relatorio, totais: { ...totais, puladas, maisCards: ids(maisCards) }, baralhosNovos: [...novos.values()] };
 }

@@ -48,13 +48,17 @@ Antes de montar o arquivo, o `/gerar-cards` pergunta se você quer um **baralho 
 node scripts/montar.js trabalho/<nome> --baralho "Teste"
 ```
 
-Todas as notas do `-cards.txt` vão para o baralho `Teste` (o Anki cria se não existir; ele não precisa estar em `config/baralhos.json`). Depois de conferir o visual, apague as notas de teste (Procurar, selecione o baralho `Teste`, apague as notas) e rode o comando de novo **sem** `--baralho`: o arquivo é regravado com o mesmo nome e agora cada card vai para o baralho da sua disciplina (criado se faltar).
+Todas as notas do `-cards.txt` vão para o baralho `Teste` (o Anki cria se não existir; ele não precisa estar em `config/baralhos.json`). Depois de conferir o visual, apague as notas de teste (Procurar, selecione o baralho `Teste`, apague as notas) e rode o comando de novo **sem** `--baralho`: o arquivo é regravado com o mesmo nome e agora cada card vai para o baralho da sua disciplina.
 
 Alternativa: apague à mão a linha `#deck column:5` do TXT; aí o baralho escolhido na tela de importação vale para todas as notas.
 
 ### Escolher o baralho no próprio pedido
 
 Se você já disser no pedido, o `/gerar-cards` não pergunta: "baralho final" usa o baralho de cada disciplina; um nome ("Baralho CASP", "Baralho NF-e ECD") põe o caderno inteiro nesse baralho (`montar.js --baralho "CASP"`).
+
+### Baralho que não existe no Anki
+
+Se alguma questão fosse para um baralho que você não tem (por exemplo, a disciplina do TEC "Administração Geral e Pública" sem baralho com esse nome), o `/gerar-cards` não cria nada sozinho: pergunta para onde vão essas questões, mostrando o `#id` e o assunto de cada uma. Você escolhe um baralho existente ou manda criar o novo; por baixo, a skill roda `montar.js trabalho/<nome> --destino "Administração Geral e Pública=TI"` (o mesmo nome dos dois lados cria o baralho).
 
 ## Notas do Obsidian
 

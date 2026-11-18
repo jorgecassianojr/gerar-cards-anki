@@ -21,7 +21,8 @@ A extensão já criava cards de uma questão por vez, pela API da Anthropic, enq
 2. Colocar o arquivo em `entrada/`. Export em Markdown com imagens ou dividido em partes vem numa pasta: passe a pasta inteira (ou o `… - índice.md`), sem juntar nem tirar nada dela.
 3. No Claude Code, dentro do projeto: `/gerar-cards --amostra "entrada/<caderno>.html"` para provar com 4 questões, ou `/gerar-cards "entrada/<caderno>.html"` para o caderno inteiro.
 4. Responder à pergunta **"Baralho de teste ou baralho final?"**, ou já dizer no pedido ("baralho final", ou um baralho para o caderno inteiro, como "Baralho CASP").
-5. No Anki: Arquivo > Importar o `saida/<nome>-cards.txt`. Conferir tipo de nota `Card Certo/Errado`, separador Tab, HTML permitido, Duplicatas: ignorar.
+5. Se aparecer, responder para onde vão as questões de um baralho que não existe no Anki (baralho existente ou criar o novo).
+6. No Anki: Arquivo > Importar o `saida/<nome>-cards.txt`. Conferir tipo de nota `Card Certo/Errado`, separador Tab, HTML permitido, Duplicatas: ignorar.
 
 Detalhes de uso para o aluno estão no `README.md`.
 
@@ -50,7 +51,8 @@ entrada/<caderno>.html|.md|.pdf | pasta do export (partes + índice, imagens/)
    │ 3. Claude Code: 1 subagente por lote pendente → lotes/lote-NN.cards.json
    │ 4. node scripts/validar.js trabalho/<nome>    → ok, ou lista de problemas (corrige e repete)
    │ 5. pergunta: baralho de teste ou final? (pula se o pedido já disse)
-   │ 6. node scripts/montar.js trabalho/<nome> [--baralho "Teste" | "<baralho pedido>"] → saida/<nome>-cards.txt + -relatorio.md
+   │ 6. node scripts/montar.js trabalho/<nome> [--baralho "Teste" | "<baralho pedido>"] [--destino "<novo>=<baralho>"] → saida/<nome>-cards.txt + -relatorio.md
+   │    "Baralho novo" (código 2)? pergunta ao aluno, um baralho por vez, e roda de novo com --destino
    ▼
 Anki: Arquivo > Importar
 ```
@@ -156,7 +158,7 @@ Por causa do `#deck column:5`, o baralho escolhido na tela de importação **é 
 |---|---|---|
 | `marcacao.js` | `marcacaoParaHtml`, `TAGS_PERMITIDAS`, `MARCAS` | Cópia de `extensao-tec/src/lib/anki-html.js`: converte a marcação dos cards em HTML seguro, `<errado>`/`<certo>` nos spans coloridos, quebras em `<br>`. O template do Anki executa JS, então nada da entrada vira atributo. |
 | `etiqueta.js` | `etiquetaAssunto` | Porta da extensão: `Matéria::Assunto`, espaços → `_`, acima de 80 caracteres tira parênteses do assunto. |
-| `baralho.js` | `escolherBaralho` | 5 regras em ordem: nome igual à disciplina (sem acento/caixa); trecho antes de `" - "`; sugestão exata do LLM; nome da disciplina (Anki cria); vazio. Nunca `Padrão`/`Default`. |
+| `baralho.js` | `escolherBaralho` | 5 regras em ordem: nome igual à disciplina (sem acento/caixa); trecho antes de `" - "`; sugestão exata do LLM; nome da disciplina (baralho novo: o `montar` para e a skill pergunta ao aluno); vazio. Nunca `Padrão`/`Default`. |
 | `html-texto.js` | `htmlParaTexto`, `contarImagens` | HTML do TEC → texto limpo por regex sequenciais (sem DOM), tolerante a `<p>` sem fechar. |
 | `tipo-questao.js` | `tipoPorAlternativas`, `normalizar` | `certo_errado` só se as letras ⊆ {C,E} **e** os textos forem "Certo"/"Errado". |
 | `extrair-html.js` | `extrairHtml` | Recorta o HTML da extensão pelos marcadores do renderer (`div.questao`, `.ec-questao-cabecalho`, `li.correcao`/`li.erro`, `.ec-comentario`). Os marcadores de questão, alternativas e comentário aceitam atributos depois da classe (`id`, `data-id`, `data-numero`, `data-busca`, desde 2026-10) e o formato antigo sem eles. |
@@ -170,7 +172,7 @@ Por causa do `#deck column:5`, o baralho escolhido na tela de importação **é 
 | `validar-cards.js` | `validarCaderno`, `FRASES_DE_REFERENCIA` | Todas as regras dos cards (seção 7.3). |
 | `caderno-disco.js` | `lerBaralhos`, `lerLotesECards`, `formatarProblema` | Leitura comum a `validar` e `montar`. |
 | `csv-anki.js` | `CABECALHO_ANKI`, `campoAnki`, `linhaAnki`, `lerTxtAnki` | Formato do TXT e leitor de ida e volta (usado nos testes). |
-| `montar-txt.js` | `montarTxt` | Linhas do TXT na ordem lote → questão → card, pula quem já tem cards e não foi liberado, relatório em Markdown (já tinham cards; mais cards a pedido). |
+| `montar-txt.js` | `montarTxt` | Linhas do TXT na ordem lote → questão → card, pula quem já tem cards e não foi liberado, relatório em Markdown (já tinham cards; mais cards a pedido); `destinos` troca o baralho escolhido; `baralhosNovos` lista os baralhos fora de `config/baralhos.json` (sem `--baralho` nem `--destino`), com questões e contagem. |
 
 ## 7. CLIs
 
@@ -218,10 +220,12 @@ Saída `ok: N questões, M cards` ou uma linha por problema `lote 03 • #387254
 ### 7.4 `montar.js`
 
 ```
-node scripts/montar.js trabalho/<nome> [--baralho "<nome>"]
+node scripts/montar.js trabalho/<nome> [--baralho "<nome>"] [--destino "<baralho novo>=<baralho>"]…
 ```
 
 Valida antes e recusa (código 1) se houver problema. Grava `saida/<nome>-cards.txt` e `saida/<nome>-relatorio.md`. `--baralho` força a coluna 5 em todas as linhas: baralho de teste, ou o baralho que o aluno pediu para o caderno inteiro (ex.: `--baralho "CASP"`, `--baralho "NF-e ECD"`); rodar de novo sem a opção regrava o arquivo com o baralho de cada questão (o que o subagente escolheu), com os mesmos cards.
+
+Sem `--baralho`, se alguma questão iria para um baralho que não está em `config/baralhos.json` (a disciplina do TEC sem baralho igual, como "Administração Geral e Pública"), o `montar` não grava nada e sai com código 2 e o bloco `Baralho novo: …`: uma linha por baralho (`"<baralho>" • N questões, M cards`) e uma por questão (`#id • assunto • link`). A skill pergunta ao aluno e roda de novo com um `--destino "<baralho novo>=<baralho>"` por baralho (repetível): um baralho existente, ou o mesmo nome dos dois lados para criar (qualquer nome à direita vale, porque foi o aluno que escolheu). `--destino` sem `=` ou com um lado vazio sai com 2 e o uso.
 
 ### 7.5 Retomada
 
@@ -266,6 +270,7 @@ Em 2026-10-22 a amostra das 4 primeiras questões do caderno `TI Errei(Caderno f
 | `notesInfo` liberado no AnkiConnect (só leitura) | o gerador precisa ver os cards antigos para mirar outro ponto | nenhum |
 | "Card diferente" garantido pelo prompt; o validador só barra pergunta igual ou quase igual (≥ 80 % das palavras) | diferença de ponto é julgamento; regex não decide | paráfrase com outras palavras passa no validador |
 | Pergunta "teste ou final?" antes de montar | pedido do aluno: não editar nada à mão nem no Anki | nenhum |
+| Baralho fora de `config/baralhos.json` faz o `montar` parar; o aluno escolhe com `--destino` | pedido do aluno (2026-11-18): as 4 questões de BPM de "Administração Geral e Pública" iam criar um baralho novo, e ele quer classificar antes | `--destino` precisa ser repetido a cada `montar` (teste → final); sem ele, para de novo e pergunta |
 | Fixtures geradas pelos renderers atuais da extensão (`extensao-tec/extensao-chrome/src/render/`, modo `ultima-resolucao`) | os exports em `extensao-tec/exports/` são de versões antigas | se a extensão mudar o formato, regerar com `node scripts/dev/gerar-fixtures.mjs`. Em 2026-10-28 o gerador ainda apontava para o caminho antigo da extensão (`extensao-tec/src/render/`) e para o modo `erradas-duvidas`, que não existe mais; as fixtures ficaram velhas e o formato novo só apareceu num caderno real (CASP). Ao mudar a extensão, rodar o gerador e o `npm test`. |
 | Pasta do Obsidian resolvida no `extrair` (`pastasObsidian`), não pelo subagente; aviso e pergunta quando falta | o subagente pulava a pasta calado quando o nome do TEC não batia com a chave (4 cadernos sem consulta à pasta) | apelido novo a cada nome de disciplina diferente do TEC (o aviso pede) |
 | Disciplina larga do TEC aponta para lista de pastas (`["Auditoria NFE", "ICMS", "LTE Geral"]`, `["CASP", "AFO"]`), não para a pasta do caderno da vez | o mesmo nome cobre cadernos de temas diferentes; apontar para uma pasta mandaria o próximo caderno para a errada sem aviso | o subagente lê mais pastas (grep barato) |
@@ -300,6 +305,7 @@ Divergências pontuais da spec original: o caderno real tem 68 comentários (a s
     - Gabarito: sem a frase "tem gabarito **X**", a reserva para questão sem alternativas é o `- gabarito:` da ficha.
     - Fora do formato: `textoPlano` apagava o `<` e o `>` que vinham de `&lt;`/`&gt;` nos cards já existentes (`C4&lt;&gt;"D"` aparecia como `C4"D"` na pergunta ao aluno e no lote do subagente).
     - As fixtures passaram a ter caminho de assunto, imagens salvas e um export dividido (`test/fixtures/partes/`), gerados pelos renderers da extensão.
+13. **2026-11-18, baralho novo só com o aluno** (TI - Desenvolvimento de Sistemas): 4 questões de BPM vinham com a disciplina "Administração Geral e Pública", sem baralho no Anki, e o `montar` criaria esse baralho. O aluno as pôs em TI e pediu para ser perguntado antes de qualquer baralho novo: o `montar` para (código 2) e aceita `--destino`.
 
 Histórico em `git log`.
 

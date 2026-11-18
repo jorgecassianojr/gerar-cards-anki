@@ -18,7 +18,7 @@ Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de que
 
 ## Regras do projeto
 
-- Só Node 26, sem npm: nada de dependências nem `npm install`. Testes com `npm test` (`node --test`); hoje 190 passando.
+- Só Node 26, sem npm: nada de dependências nem `npm install`. Testes com `npm test` (`node --test`); hoje 196 passando.
 - TDD para mudança de comportamento; commits `tipo: descrição` em português.
 - O cofre do Obsidian é somente leitura: nunca criar, editar, mover nem apagar nada nele.
 - Em todo caderno, consultar o cofre é obrigatório: sem cofre (`cofre do Obsidian não encontrado`, código 2 no `extrair`, ou um subagente que não o acha), pergunte ao aluno e nunca prossiga sem ele, nem ofereça prosseguir.
@@ -29,6 +29,7 @@ Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de que
 - Nada de cards repetidos: questão que já tem cards (Anki ou outro caderno em `trabalho/`, busca por id exato ou id do link) só ganha cards novos se o aluno disser sim, perguntado uma questão por vez, e os novos cobrem outro detalhe ou abordagem. Anki fechado: parar, não seguir sem verificar.
 - Subagentes de geração herdam modelo e esforço da sessão: não fixe `model` nem `effort`. Passe a eles os caminhos dos arquivos, não o texto colado.
 - O campo Resposta do Certo/Errado é exatamente `Certo` ou `Errado`: o template do Anki só colore esses valores.
+- Nunca criar baralho sem perguntar: card que iria para baralho que não existe no Anki faz o `montar` parar (código 2, bloco `Baralho novo`); pergunte ao aluno, um baralho por vez, para onde vão as questões listadas, e rode de novo com `--destino "<baralho novo>=<baralho>"` (o mesmo nome dos dois lados cria).
 - O TXT tem `#deck column:5`: o baralho da tela de importação é ignorado. Para teste, `montar.js --baralho "Teste"`.
 - Mudou o prompt? Rode a amostra e mostre os cards ao aluno antes do caderno inteiro.
 - Resolveu ou criou uma pendência? Atualize as seções 11 e 12 de `docs/DOCUMENTACAO.md`.
