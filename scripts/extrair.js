@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { arquivosDaEntrada } from "./lib/entrada.js";
 import { extrairHtml } from "./lib/extrair-html.js";
 import { extrairMarkdown } from "./lib/extrair-md.js";
 import { motivoPulo, numerosDeLotes, lotesPendentes } from "./lib/lotes.js";
@@ -23,8 +24,7 @@ const falhar = (mensagem) => {
   process.exit(2);
 };
 
-const nomeDoCaderno = (arquivo) =>
-  path.basename(arquivo, path.extname(arquivo)).replace(/[^A-Za-z0-9._-]/g, "_");
+const nomeDoCaderno = (nome) => nome.replace(/[^A-Za-z0-9._-]/g, "_");
 
 function lerArgs(argv) {
   const args = { arquivo: null, soLotes: null, ate: null };
@@ -34,21 +34,37 @@ function lerArgs(argv) {
     else args.arquivo = argv[i];
   }
   if (args.ate !== null && !(Number.isInteger(args.ate) && args.ate > 0)) falhar("--ate exige um inteiro positivo");
-  if (!args.arquivo && !args.soLotes) falhar("uso: node scripts/extrair.js <arquivo.html|.md|.pdf> [--ate N] | --so-lotes <questoes.json>");
+  if (!args.arquivo && !args.soLotes) falhar("uso: node scripts/extrair.js <arquivo.html|.md|.pdf|pasta do export|… - índice.md> [--ate N] | --so-lotes <questoes.json>");
   return args;
 }
 
-function lerQuestoes(arquivo) {
-  if (!existsSync(arquivo)) falhar(`arquivo não encontrado: ${arquivo}`);
+// Figura salva pela extensão em imagens/, ao lado do .md: caminho absoluto, ou null se o arquivo
+// sumiu ou se o destino sai de imagens/ (o subagente abre o arquivo: nada fora da pasta do export).
+const resolvedorDeImagens = (arquivo) => {
+  const pastaImagens = path.resolve(path.dirname(arquivo), "imagens") + path.sep;
+  return (destino) => {
+    const caminho = path.resolve(path.dirname(arquivo), destino);
+    return caminho.startsWith(pastaImagens) && existsSync(caminho) ? caminho : null;
+  };
+};
+
+function extrairArquivo(arquivo, nome) {
   const ext = path.extname(arquivo).toLowerCase();
   if (ext === ".pdf") {
-    const nome = nomeDoCaderno(arquivo);
     falhar(`PDF: o Claude deve ler o arquivo e escrever trabalho/${nome}/questoes.json; depois rode node scripts/extrair.js --so-lotes trabalho/${nome}/questoes.json`);
   }
   if (ext !== ".html" && ext !== ".md") falhar("extensão não suportada: use .html, .md ou .pdf");
   const texto = readFileSync(arquivo, "utf8");
+  return ext === ".html" ? extrairHtml(texto) : extrairMarkdown(texto, { resolverImagem: resolvedorDeImagens(arquivo) });
+}
+
+/** Arquivo, pasta do export ou índice das partes -> { nome do caderno, questões de todas as partes }. */
+function lerQuestoes(entrada) {
+  if (!existsSync(entrada)) falhar(`arquivo não encontrado: ${entrada}`);
   try {
-    return ext === ".html" ? extrairHtml(texto) : extrairMarkdown(texto);
+    const { nome, arquivos } = arquivosDaEntrada(entrada);
+    const nomeLimpo = nomeDoCaderno(nome);
+    return { nome: nomeLimpo, questoes: arquivos.flatMap((a) => extrairArquivo(a, nomeLimpo)) };
   } catch (erro) {
     return falhar(erro.message);
   }
@@ -94,8 +110,9 @@ if (soLotes) {
   if (!Array.isArray(questoes)) falhar("questoes.json inválido: esperava uma lista");
   dirBase = path.dirname(soLotes);
 } else {
-  questoes = lerQuestoes(arquivo);
-  dirBase = path.join("trabalho", nomeDoCaderno(arquivo));
+  const lidas = lerQuestoes(arquivo);
+  questoes = lidas.questoes;
+  dirBase = path.join("trabalho", lidas.nome);
   mkdirSync(dirBase, { recursive: true });
 }
 // O questoes.json é regravado com a pasta: ja-no-anki e mais-cards refazem os lotes a partir dele.

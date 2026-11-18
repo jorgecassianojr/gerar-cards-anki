@@ -1,7 +1,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, statSync, existsSync, copyFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, statSync, existsSync, copyFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -197,4 +197,50 @@ test("--so-lotes com JSON que não é lista sai com 2 e mensagem clara", () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /questoes\.json inválido: esperava uma lista/);
   assert.doesNotMatch(r.stderr, /at .*\.js:\d+/);
+});
+
+test("pasta de export dividido: junta as partes e dá o caminho absoluto das imagens salvas", () => {
+  const cwd = novoCwd();
+  const partes = fileURLToPath(new URL("./fixtures/partes", import.meta.url));
+  cpSync(partes, path.join(cwd, "Meu caderno"), { recursive: true });
+  const saida = rodar(cwd, "Meu caderno");
+  const questoes = lerJson(cwd, "trabalho", "Meu_caderno", "questoes.json");
+  assert.deepEqual(questoes.map((q) => q.numero), [1, 2, 3, 4, 5, 6, 7]);
+  const imagem = path.join(cwd, "Meu caderno", "imagens", "Q1-enunciado-1.png");
+  assert.ok(questoes[0].enunciado.endsWith(`[imagem: ${imagem}]`), questoes[0].enunciado);
+  assert.equal(questoes[0].imagensOmitidas, 0);
+  assert.equal(questoes[6].assunto, "Arquitetura de Data Warehouse");
+  assert.match(saida, /^7 questões/);
+});
+
+test("índice de export dividido também serve de entrada", () => {
+  const cwd = novoCwd();
+  cpSync(fileURLToPath(new URL("./fixtures/partes", import.meta.url)), path.join(cwd, "p"), { recursive: true });
+  rodar(cwd, path.join("p", "Caderno sintético - índice.md"));
+  assert.equal(lerJson(cwd, "trabalho", "Caderno_sint_tico", "questoes.json").length, 7);
+});
+
+test("figura fora de imagens/ ao lado do .md não ganha caminho (vira [imagem])", () => {
+  const cwd = novoCwd();
+  writeFileSync(path.join(cwd, "segredo.png"), "x");
+  mkdirSync(path.join(cwd, "cad", "imagens"), { recursive: true });
+  writeFileSync(path.join(cwd, "cad", "imagens", "Q1-enunciado-1.png"), "x");
+  writeFileSync(path.join(cwd, "cad", "cad.md"), [
+    "## Questão 1 — Disc › Ass",
+    "",
+    "- id_questao: 1",
+    "- gabarito: A",
+    "",
+    "### Enunciado",
+    "",
+    "Dentro ![a](imagens/Q1-enunciado-1.png) e fora ![b](../segredo.png)",
+    "",
+    "### Alternativas",
+    "",
+    "- **A)** um (gabarito correto ✓)",
+    "- **B)** dois (gabarito incorreto ✗)",
+  ].join("\n"));
+  rodar(cwd, "cad");
+  const [q] = lerJson(cwd, "trabalho", "cad", "questoes.json");
+  assert.equal(q.enunciado, `Dentro [imagem: ${path.join(cwd, "cad", "imagens", "Q1-enunciado-1.png")}] e fora [imagem]`);
 });

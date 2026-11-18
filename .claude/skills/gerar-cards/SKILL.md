@@ -5,15 +5,15 @@ description: Gera o TXT de importação do Anki a partir de um caderno HTML/MD/P
 
 # /gerar-cards
 
-Transforma um caderno de questões do TEC (HTML, MD ou PDF) em um TXT que o aluno importa no Anki. Argumentos: `[--amostra] <arquivo>`. Rode tudo a partir da raiz do projeto (`C:\Claude-Code\gerar-cards-anki`). Em `<nome>` abaixo, use o nome do caderno: o nome do arquivo sem a extensão, com cada caractere fora de `[A-Za-z0-9._-]` trocado por `_` (por exemplo, `entrada/TI Errei(Caderno filtrado + comentários).html` vira `TI_Errei_Caderno_filtrado___coment_rios_`). Para não errar, leia o nome no caminho `trabalho/<nome>/` que o `extrair` cria.
+Transforma um caderno de questões do TEC (HTML, MD ou PDF) em um TXT que o aluno importa no Anki. Argumentos: `[--amostra] <arquivo ou pasta>`. A entrada pode ser o arquivo, a pasta que a extensão grava (export com imagens, ou dividido em `… - parte N.md` com um `… - índice.md`) ou o próprio índice: o `extrair` junta as partes e acha as imagens sozinho; não junte nada à mão nem tire o `.md` da pasta (as imagens ficam em `imagens/`, ao lado). Rode tudo a partir da raiz do projeto (`C:\Claude-Code\gerar-cards-anki`). Em `<nome>` abaixo, use o nome do caderno: o nome do arquivo sem a extensão (da pasta, quando a entrada é uma pasta; do índice sem o ` - índice`, quando é o índice), com cada caractere fora de `[A-Za-z0-9._-]` trocado por `_` (por exemplo, `entrada/TI Errei(Caderno filtrado + comentários).html` vira `TI_Errei_Caderno_filtrado___coment_rios_`). Para não errar, leia o nome no caminho `trabalho/<nome>/` que o `extrair` cria.
 
 Regras fixas: esta skill nunca importa nada no Anki e nunca escreve no cofre do Obsidian. Quem importa é o aluno.
 
 ## 1. Validar o argumento e extrair
 
-1. Se o argumento começar com `--amostra`, é modo amostra (ver o fim). O resto é o caminho do arquivo.
-2. Confira que o arquivo existe e que a extensão é `.html`, `.md` ou `.pdf`. Se não, diga o problema ao aluno e pare.
-3. `.html` ou `.md`: rode `node scripts/extrair.js "<arquivo>"` (também no modo amostra: a extração é completa; a redução para 4 questões vem depois do `ja-no-anki`).
+1. Se o argumento começar com `--amostra`, é modo amostra (ver o fim). O resto é o caminho do arquivo ou da pasta.
+2. Confira que o caminho existe e que é uma pasta ou um arquivo `.html`, `.md` ou `.pdf`. Se não, diga o problema ao aluno e pare.
+3. Pasta, `.html` ou `.md`: rode `node scripts/extrair.js "<arquivo ou pasta>"` (também no modo amostra: a extração é completa; a redução para 4 questões vem depois do `ja-no-anki`).
 4. `.pdf`: o script sai com código 2 e pede que você escreva o JSON. Leia o PDF com a ferramenta de leitura e escreva `trabalho/<nome>/questoes.json`: uma lista de objetos `{id, numero, link, disciplina, assunto, tipo, enunciado, alternativas: [{letra, texto, correta}], gabarito, armadilha, comentario, imagensOmitidas, avisos}` (spec §6.1; `tipo` é `multipla` ou `certo_errado`; `id`, `link`, `disciplina`, `assunto`, `gabarito`, `armadilha` e `comentario` podem ser `null`; `alternativas` traz só a correta e a incorreta exibida). Depois rode `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json` (também no modo amostra). Avise o aluno de que PDF é mais lento e de que HTML ou MD saem melhores.
 5. Se o `extrair` terminar com erro, mostre a mensagem ao aluno e pare. Exceção: `formato não reconhecido` num HTML que tem `ec-questao-cabecalho` é a extensão que mudou de formato; diga isso ao aluno e siga a seção 13, item 5, de `docs/DOCUMENTACAO.md` (regerar as fixtures, TDD nos extratores) antes de extrair de novo.
 6. Obsidian, em todo caderno (regra do aluno: consultar o cofre sempre; sem cofre, perguntar e nunca seguir): o `extrair` grava em cada questão a lista `pastasObsidian` (as subpastas do cofre da disciplina; vazia quando não há) e avisa quando falta pasta. Não dispare subagentes por cima de um aviso desses:

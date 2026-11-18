@@ -6,7 +6,7 @@ Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de que
 
 ## Como usar
 
-`/gerar-cards --amostra "entrada/<caderno>.html"` (4 questões, para aprovar) ou `/gerar-cards "entrada/<caderno>.html"` (caderno inteiro). A skill `.claude/skills/gerar-cards/SKILL.md` encadeia tudo; siga-a à risca, inclusive a pergunta "baralho de teste ou final?" antes de montar.
+`/gerar-cards --amostra "entrada/<caderno>.html"` (4 questões, para aprovar) ou `/gerar-cards "entrada/<caderno>.html"` (caderno inteiro). A entrada também pode ser a pasta que a extensão grava (Markdown com `imagens/`, ou dividido em partes com índice): o `extrair` junta as partes e passa as figuras aos subagentes. A skill `.claude/skills/gerar-cards/SKILL.md` encadeia tudo; siga-a à risca, inclusive a pergunta "baralho de teste ou final?" antes de montar.
 
 ## Estrutura
 
@@ -18,7 +18,7 @@ Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de que
 
 ## Regras do projeto
 
-- Só Node 26, sem npm: nada de dependências nem `npm install`. Testes com `npm test` (`node --test`); hoje 177 passando.
+- Só Node 26, sem npm: nada de dependências nem `npm install`. Testes com `npm test` (`node --test`); hoje 190 passando.
 - TDD para mudança de comportamento; commits `tipo: descrição` em português.
 - O cofre do Obsidian é somente leitura: nunca criar, editar, mover nem apagar nada nele.
 - Em todo caderno, consultar o cofre é obrigatório: sem cofre (`cofre do Obsidian não encontrado`, código 2 no `extrair`, ou um subagente que não o acha), pergunte ao aluno e nunca prossiga sem ele, nem ofereça prosseguir.

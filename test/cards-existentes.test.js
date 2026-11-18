@@ -13,6 +13,12 @@ test("textoPlano tira tags e marcas e junta espaços", () => {
   assert.equal(textoPlano(null), "");
 });
 
+test("textoPlano mantém < e > escritos como entidade", () => {
+  assert.equal(textoPlano("o teste <b>C4&lt;&gt;&quot;D&quot;</b>"), 'o teste C4<>"D"');
+  assert.equal(textoPlano("filtro <b>p.valor &lt; ALL</b> (SELECT AVG(valor))"), "filtro p.valor < ALL (SELECT AVG(valor))");
+  assert.equal(textoPlano("Lift &gt; 1"), "Lift > 1");
+});
+
 test("parecidas: igual depois de normalizar caixa, acento, pontuação e tags", () => {
   assert.ok(parecidas("A topologia em <b>anel</b> é redundante.", "a topologia em ANEL e redundante"));
 });

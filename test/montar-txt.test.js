@@ -80,7 +80,7 @@ test("totais de puladas e relatório", () => {
 const EXISTENTES = [{ origem: "anki", pergunta: "Card antigo.", resposta: "Certo", explicacao: "x" }];
 
 test("questão que já tem cards e imagem omitida entram nos totais", () => {
-  const marcadas = todas.map((q) => (q.id === "1002" ? { ...q, cardsExistentes: EXISTENTES } : q.id === "1004" ? { ...q, imagensOmitidas: 2 } : q));
+  const marcadas = todas.map((q) => ({ ...q, imagensOmitidas: q.id === "1004" ? 2 : 0, ...(q.id === "1002" ? { cardsExistentes: EXISTENTES } : {}) }));
   const restantes = elegiveis.filter((q) => q.id !== "1002");
   const { totais, relatorio } = montarTxt({
     questoes: marcadas,

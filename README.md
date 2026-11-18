@@ -4,13 +4,13 @@ Transforma um caderno de questões do TEC Concursos em um arquivo `.txt` que voc
 
 ## 1. Exportar o caderno
 
-Na extensão do TEC, exporte o caderno com gabarito e comentários. Prefira **HTML**; Markdown também funciona. PDF funciona, mas é mais lento (o Claude lê o PDF e monta as questões à mão).
+Na extensão do TEC, exporte o caderno com gabarito e comentários. Prefira **Markdown**: as figuras vêm salvas em `imagens/` e o Claude as vê antes de escrever os cards. HTML também funciona, mas as figuras ficam de fora. PDF funciona, mas é mais lento (o Claude lê o PDF e monta as questões à mão).
 
 Os cards miram a alternativa incorreta que o arquivo mostra. Para que ela seja a **sua** resposta, exporte nos modos "erradas" ou "última resolução"; no modo "tudo" a extensão mostra a incorreta mais marcada pelos usuários do site.
 
 ## 2. Colocar na pasta `entrada/`
 
-Copie o arquivo para `entrada/` neste projeto.
+Copie o arquivo para `entrada/` neste projeto. Export em Markdown com figuras, ou grande o bastante para vir dividido em partes, chega numa pasta (`… - índice.md`, `… - parte N.md`, `imagens/`): copie a pasta inteira, sem juntar nem tirar nada, e passe a pasta ao comando (`/gerar-cards "entrada/<pasta>"`).
 
 ## 3. Rodar
 

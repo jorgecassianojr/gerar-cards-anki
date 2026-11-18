@@ -1,6 +1,6 @@
 # gerar-cards-anki — documentação do projeto
 
-Estado em 2026-10-28, `main`, 177 testes passando (cofre do Obsidian obrigatório, seção 7.1).
+Estado em 2026-11-18, `main`, 190 testes passando (Markdown `schema_version: 2` da extensão, com imagens e partes, seção 10 item 12).
 Repositório: https://github.com/jorgecassianojr/gerar-cards-anki
 
 Este documento registra o que o projeto faz, como foi construído, por que cada decisão foi tomada, o que está pendente e como continuar. É a referência para retomar o trabalho. O desenho original está em `docs/superpowers/specs/2026-10-22-gerar-cards-anki-design.md` e o plano em `docs/superpowers/plans/2026-10-22-gerar-cards-anki.md`; onde o código divergiu deles, vale o que está aqui (ver seção 9).
@@ -17,8 +17,8 @@ A extensão já criava cards de uma questão por vez, pela API da Anthropic, enq
 
 ## 2. Como usar (resumo)
 
-1. Exportar o caderno na extensão TEC em **HTML** (preferido) ou Markdown.
-2. Colocar o arquivo em `entrada/`.
+1. Exportar o caderno na extensão TEC em **Markdown** (preferido: as figuras vão em `imagens/` e chegam aos subagentes) ou HTML.
+2. Colocar o arquivo em `entrada/`. Export em Markdown com imagens ou dividido em partes vem numa pasta: passe a pasta inteira (ou o `… - índice.md`), sem juntar nem tirar nada dela.
 3. No Claude Code, dentro do projeto: `/gerar-cards --amostra "entrada/<caderno>.html"` para provar com 4 questões, ou `/gerar-cards "entrada/<caderno>.html"` para o caderno inteiro.
 4. Responder à pergunta **"Baralho de teste ou baralho final?"**, ou já dizer no pedido ("baralho final", ou um baralho para o caderno inteiro, como "Baralho CASP").
 5. No Anki: Arquivo > Importar o `saida/<nome>-cards.txt`. Conferir tipo de nota `Card Certo/Errado`, separador Tab, HTML permitido, Duplicatas: ignorar.
@@ -31,7 +31,7 @@ Detalhes de uso para o aluno estão no `README.md`.
 |---|---|---|---|
 | Node.js 26 | sistema | roda os scripts e os testes | nada funciona |
 | Claude Code | sistema | executa a skill e os subagentes que escrevem os cards | sem geração de cards |
-| Extensão TEC | `C:\Claude-Code\extensao-tec` | produz o HTML/MD de entrada; o formato alvo é o de `extensao-chrome/src/render/html.js` e `markdown.js` (versão de 2026-10, com atributos nas divs e etiqueta da resposta do aluno; o formato antigo continua aceito) | sem entrada; se o formato mudar, o extrator quebra ("formato não reconhecido"): regerar as fixtures (seção 13, item 5) |
+| Extensão TEC | `C:\Claude-Code\extensao-tec` | produz o HTML/MD de entrada; o formato alvo é o de `extensao-chrome/src/render/html.js` e `markdown.js` (versão de 2026-10, com atributos nas divs e etiqueta da resposta do aluno; Markdown `schema_version: 2` de 2026-11, com ficha, caminho do assunto, `imagens/` e partes; o formato antigo continua aceito) | sem entrada; se o formato mudar, o extrator quebra ("formato não reconhecido"): regerar as fixtures (seção 13, item 5) |
 | Cofre do Obsidian | `D:\Google Drive\03-Inteligência Artificial (IA)\Obsidian - Material Concursos` | **somente leitura**: resoluções prontas de questões, por id ou pelas pastas `pastasObsidian` | **obrigatório** (regra do aluno, 2026-10-28): o `extrair` para com código 2 (`cofre do Obsidian não encontrado`), o subagente não escreve cards, e a skill pergunta ao aluno e não segue sem o cofre |
 | Anki + tipo de nota `Card Certo/Errado` | `C:\Users\Jorge\AppData\Local\Programs\Anki` | recebe o TXT; o template dá cores, caixas, tabelas e o rodapé do TEC | o TXT importa, mas sem o visual |
 | AnkiConnect (complemento `2055492159`) | Anki, `localhost:8765` | achar os cards que o aluno já tem de cada questão e atualizar a lista de baralhos | `ja-no-anki` para (código 2) e pede para abrir o Anki |
@@ -41,8 +41,8 @@ Não há dependências npm. Isso é regra do projeto.
 ## 4. Arquitetura e fluxo
 
 ```
-entrada/<caderno>.html|.md|.pdf
-   │ 1. node scripts/extrair.js "<arquivo>"        → trabalho/<nome>/questoes.json + lotes/lote-NN.json, com pastasObsidian
+entrada/<caderno>.html|.md|.pdf | pasta do export (partes + índice, imagens/)
+   │ 1. node scripts/extrair.js "<arquivo|pasta>"  → trabalho/<nome>/questoes.json + lotes/lote-NN.json, com pastasObsidian
    │    aviso "Sem pasta do Obsidian"? pergunta ao aluno, apelido em config/obsidian.json, extrair --so-lotes
    │ 2. node scripts/ja-no-anki.js trabalho/<nome> → grava cardsExistentes (Anki + outros cadernos), regrava lotes, atualiza config/baralhos.json
    │    pergunta ao aluno, uma por questão com cards: quer mais? → node scripts/mais-cards.js trabalho/<nome> <id>…
@@ -57,7 +57,7 @@ Anki: Arquivo > Importar
 
 A skill `.claude/skills/gerar-cards/SKILL.md` encadeia essas etapas. Os scripts são determinísticos e testados; a única parte feita por LLM é a etapa 3, e ela é cercada pelo validador.
 
-`<nome>` é o nome do arquivo sem extensão, com todo caractere fora de `[A-Za-z0-9._-]` trocado por `_`. Exemplo: `TI Errei(Caderno filtrado + comentários).html` → `TI_Errei_Caderno_filtrado___coment_rios_`.
+`<nome>` é o nome do arquivo sem extensão (da pasta, se a entrada for a pasta do export; do índice sem ` - índice`, se for o índice), com todo caractere fora de `[A-Za-z0-9._-]` trocado por `_`. Exemplo: `TI Errei(Caderno filtrado + comentários).html` → `TI_Errei_Caderno_filtrado___coment_rios_`.
 
 ### 4.1 Estrutura de pastas
 
@@ -76,7 +76,7 @@ scripts/montar.js                    CLI: TXT de importação + relatório
 scripts/lib/*.js                     núcleo puro e testado (ver seção 6)
 scripts/dev/gerar-fixtures.mjs       regera as fixtures a partir dos renderers da extensão
 test/*.test.js                       node --test
-test/fixtures/                       caderno.html, caderno.md, questoes-sinteticas.json, baralhos.json
+test/fixtures/                       caderno.html, caderno.md, partes/ (export dividido, com índice e imagens/), questoes-sinteticas.json, baralhos.json
 entrada/ trabalho/ saida/            fora do git (só .gitkeep)
 docs/                                este documento, a spec e o plano
 ```
@@ -93,12 +93,12 @@ docs/                                este documento, a spec e o plano
   disciplina: "TI - Ciência de Dados e Inteligência Artificial" | null,
   assunto: "Dados Estruturados, Não-Estruturados e Semiestruturados" | null,
   tipo: "certo_errado" | "multipla",
-  enunciado: "texto limpo, com <b>/<i>, tabelas em linhas com TAB, [imagem]",
+  enunciado: "texto limpo, com <b>/<i>, tabelas em linhas com TAB, [imagem] ou [imagem: C:\…\imagens\Q2-enunciado-1.jpg]",
   alternativas: [{ letra: "D", texto: "…", correta: true }, { letra: "A", texto: "…", correta: false }],
   gabarito: "D" | null,
   armadilha: "A" | null,           // a incorreta exibida no caderno
   comentario: "texto do professor" | null,
-  imagensOmitidas: 0,              // imagens no enunciado + alternativas
+  imagensOmitidas: 0,              // imagens do enunciado + alternativas sem arquivo ([imagem]); as salvas vêm com caminho e não contam
   avisos: ["sem gabarito", "imagem no enunciado", "sem disciplina"],
   pastasObsidian: ["TI"],          // gravada pelo extrair: subpastas do cofre da disciplina; [] = nenhuma
   cardsExistentes: [               // só depois do ja-no-anki; [] = nenhum card achado
@@ -160,8 +160,9 @@ Por causa do `#deck column:5`, o baralho escolhido na tela de importação **é 
 | `html-texto.js` | `htmlParaTexto`, `contarImagens` | HTML do TEC → texto limpo por regex sequenciais (sem DOM), tolerante a `<p>` sem fechar. |
 | `tipo-questao.js` | `tipoPorAlternativas`, `normalizar` | `certo_errado` só se as letras ⊆ {C,E} **e** os textos forem "Certo"/"Errado". |
 | `extrair-html.js` | `extrairHtml` | Recorta o HTML da extensão pelos marcadores do renderer (`div.questao`, `.ec-questao-cabecalho`, `li.correcao`/`li.erro`, `.ec-comentario`). Os marcadores de questão, alternativas e comentário aceitam atributos depois da classe (`id`, `data-id`, `data-numero`, `data-busca`, desde 2026-10) e o formato antigo sem eles. |
-| `extrair-md.js` | `extrairMarkdown` | Mesmo contrato para o Markdown da extensão (`## Questão n — Disciplina › Assunto`, frase "tem gabarito **X**"). A tag `(gabarito …)` pode vir seguida de ` — <etiqueta da resposta do aluno>`. |
-| `cards-existentes.js` | `textoPlano`, `parecidas`, `juntarCards`, `lerHistorico` | Texto sem tags; "parecidas" = igual depois de normalizar ou ≥ 80 % das palavras em comum; junta Anki + histórico sem repetir pergunta; lê os `.cards.json` dos outros cadernos de `trabalho/` (o atual fica de fora). |
+| `extrair-md.js` | `extrairMarkdown` | Mesmo contrato para o Markdown da extensão (`## Questão n — Disciplina › Assunto`, frase "tem gabarito **X**"; no schema 2, título com o caminho inteiro `Matéria › … › Assunto` e ficha `- campo: valor`: matéria da ficha, assunto = último nível, gabarito da ficha quando faltam as alternativas). A tag `(gabarito …)` pode vir seguida de ` — <etiqueta da resposta do aluno>`. Figura salva (`![…](imagens/…)`) vira `[imagem: caminho]` pelo `resolverImagem` (o CLI confere se o arquivo existe); as demais, `[imagem]`. |
+| `entrada.js` | `arquivosDaEntrada` | Arquivo, pasta do export ou `… - índice.md` → nome do caderno e arquivos na ordem (partes pelos links do índice; erro se faltar parte). |
+| `cards-existentes.js` | `textoPlano`, `parecidas`, `juntarCards`, `lerHistorico` | Texto sem tags (mantém o `<`/`>` que vem de `&lt;`/`&gt;`); "parecidas" = igual depois de normalizar ou ≥ 80 % das palavras em comum; junta Anki + histórico sem repetir pergunta; lê os `.cards.json` dos outros cadernos de `trabalho/` (o atual fica de fora). |
 | `lotes.js` | `TAMANHO_LOTE`, `chaveQuestao`, `idDaQuestao`, `motivoPulo`, `montarLotes`, `planejarLotes`, `nomeLote`, `numerosDeLotes`, `temCards`, `lotesPendentes` | Lógica pura de lotes e retomada. |
 | `obsidian.js` | `pastasObsidian`, `anotarPastas`, `disciplinasSemPasta`, `listarSubpastas` | Disciplina → subpastas do cofre (só leitura: lista o primeiro nível do cofre). |
 | `lotes-disco.js` | `lerLotesComCards`, `gravarLotes` | Mantém lotes com `.cards.json`, apaga os sem, grava os novos. Usado por `extrair` e `ja-no-anki`. |
@@ -179,10 +180,11 @@ Todos rodam a partir da raiz do projeto. Código 0 = ok, 1 = problemas de valida
 
 ```
 node scripts/extrair.js "<arquivo.html|.md>" [--ate N]
+node scripts/extrair.js "<pasta do export>" | "<… - índice.md>" [--ate N]
 node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json [--ate N]
 ```
 
-Imprime `N questões, M puladas (sem gabarito: a; já têm cards: b), K lotes, P pendentes`. Grava `pastasObsidian` em cada questão (também com `--so-lotes`, que por isso regrava o `questoes.json`: `ja-no-anki` e `mais-cards` refazem os lotes a partir dele) e avisa `Sem pasta do Obsidian`, com as disciplinas sem pasta e quantas questões cada uma tem; a skill para no aviso e pergunta ao aluno. Sem `config/obsidian.json` ou sem o cofre, sai com código 2 antes de gravar qualquer coisa (`cofre do Obsidian não encontrado`): regra do aluno, nenhum card sem consultar o cofre. Os testes que rodam o `extrair` usam um cofre falso (`test/cofre-falso.js`). PDF sai com código 2 e a instrução para o Claude escrever o `questoes.json` à mão. `questoes.json` é sempre regravado; ver retomada em 7.5.
+Imprime `N questões, M puladas (sem gabarito: a; já têm cards: b), K lotes, P pendentes`. Grava `pastasObsidian` em cada questão (também com `--so-lotes`, que por isso regrava o `questoes.json`: `ja-no-anki` e `mais-cards` refazem os lotes a partir dele) e avisa `Sem pasta do Obsidian`, com as disciplinas sem pasta e quantas questões cada uma tem; a skill para no aviso e pergunta ao aluno. Sem `config/obsidian.json` ou sem o cofre, sai com código 2 antes de gravar qualquer coisa (`cofre do Obsidian não encontrado`): regra do aluno, nenhum card sem consultar o cofre. Os testes que rodam o `extrair` usam um cofre falso (`test/cofre-falso.js`). PDF sai com código 2 e a instrução para o Claude escrever o `questoes.json` à mão. Pasta: usa o `… - índice.md` dela (export dividido) ou o único `.md`/`.html`; as partes saem na ordem do índice, e parte que falta é erro (código 2). Figura salva em `imagens/` ao lado do `.md` vai para o texto com o caminho absoluto, se o arquivo existir e estiver dentro de `imagens/` (destino que sai da pasta vira `[imagem]`: o subagente abre o arquivo). `questoes.json` é sempre regravado; ver retomada em 7.5.
 
 ### 7.2 `ja-no-anki.js`
 
@@ -291,7 +293,13 @@ Divergências pontuais da spec original: o caderno real tem 68 comentários (a s
     - Pastas do Obsidian: o subagente deduzia a pasta pelo nome da disciplina e, sem chave igual, pulava a consulta calada (Constitucional "(CF/1988 e Doutrina)", Economia "e Finanças Públicas"…). Agora o `extrair` resolve `pastasObsidian` e avisa quando falta; disciplina larga do TEC aponta para uma lista de pastas; o subagente relata as notas usadas.
     - Formato novo da extensão: atributos nas divs e etiqueta da resposta do aluno; o gerador de fixtures apontava para o caminho antigo da extensão, então os testes não viram a mudança.
     - Baralho pedido pelo aluno no próprio comando ("Baralho CASP", "Baralho NF-e ECD"): `montar --baralho` também serve ao arquivo final.
-12. **2026-11-18, Markdown `schema_version: 2` da extensão** (Reforma Tributária, TI - Ciência de Dados): o id e o link vêm numa ficha em lista (`- id_questao:`, `- link:`) no lugar da frase do cabeçalho, e as citações de lei em `>` passaram a ficar no comentário (só o aviso `> ⚠` sai). O export grande vem dividido em `parte N` mais um `índice`, com a numeração das questões contínua; as partes foram juntadas à mão num arquivo de `entrada/` (ideia 10 da seção 12).
+12. **2026-11-18, Markdown `schema_version: 2` da extensão** (Reforma Tributária, TI - Ciência de Dados): o id e o link vêm numa ficha em lista (`- id_questao:`, `- link:`) no lugar da frase do cabeçalho, e as citações de lei em `>` passaram a ficar no comentário (só o aviso `> ⚠` sai). O export grande vem dividido em `parte N` mais um `índice`, com a numeração das questões contínua. Na primeira rodada as partes foram juntadas à mão, e a revisão do formato achou mais quatro coisas, corrigidas no mesmo dia:
+    - Etiqueta genérica: o título passou a trazer o caminho inteiro do assunto (`Matéria › Área › … › Assunto`) e o extrator pegava o 2.º nível (`TI_-_Ciência_de_Dados…::Bancos_de_Dados_Dimensionais` em 44 cards; `…::Leis_Complementares_Federais_Tributárias` nas 73 da Reforma). Agora a matéria vem da ficha e o assunto é o último nível, como nos cadernos antigos (`::Normalização`).
+    - Imagens: a extensão salva as figuras em `imagens/`, ao lado do `.md`; o extrator as tratava como omitidas (`![imagem]`). Agora vão ao subagente como `[imagem: caminho]`, e o prompt manda abri-las e escrever no card, em texto, o dado que a pergunta usa.
+    - Partes: o `extrair` aceita a pasta do export ou o índice e junta as partes sozinho.
+    - Gabarito: sem a frase "tem gabarito **X**", a reserva para questão sem alternativas é o `- gabarito:` da ficha.
+    - Fora do formato: `textoPlano` apagava o `<` e o `>` que vinham de `&lt;`/`&gt;` nos cards já existentes (`C4&lt;&gt;"D"` aparecia como `C4"D"` na pergunta ao aluno e no lote do subagente).
+    - As fixtures passaram a ter caminho de assunto, imagens salvas e um export dividido (`test/fixtures/partes/`), gerados pelos renderers da extensão.
 
 Histórico em `git log`.
 
@@ -317,6 +325,7 @@ Menores registrados nas revisões por tarefa (podem ficar):
 - Validador: `?<br>` no fim de uma aberta dá falso positivo; `<br >` é rejeitado embora a conversão aceite.
 - `campoAnki` não trata `\r` sozinho (os campos HTML já vêm convertidos).
 - `saida/` é relativa ao diretório atual, `config/` à raiz do projeto.
+- Imagens do HTML: vêm em base64 dentro do arquivo e continuam indo ao subagente como `[imagem]`; só o Markdown entrega as figuras (`imagens/`). Se o aluno voltar ao HTML, gravar as figuras em `trabalho/<nome>/imagens/` no `extrair`.
 - O HTML do caderno `TI Errei` sumiu de `entrada/` por volta das 14:27 de 2026-10-22, causa não identificada (nenhum script apaga `entrada/`). O `questoes.json` com as 73 questões continua em `trabalho/`.
 
 ## 12. Ideias de melhoria
@@ -331,16 +340,16 @@ Em ordem sugerida:
 6. ~~Ampliar `config/obsidian.json`~~: resolvido em 2026-10-28; disciplina com o mesmo nome de uma subpasta do cofre acha a pasta sem chave. Só falta apelido quando o nome do TEC difere do da pasta.
 7. **Importação opcional pelo AnkiConnect** (`addNotes` com `allowDuplicate: false`), só se o aluno pedir: hoje é proibido por regra do projeto.
 8. **Teste ponta a ponta** com cards gerados fixos (sem LLM): extrair → validar → montar sobre o caderno de fixture, comparando o TXT com um arquivo esperado.
-9. **Usar a etiqueta da resposta do aluno**: os extratores descartam `sua resposta — errou` e afins. Guardá-la num campo (`respostaAluno`) diria ao subagente se a armadilha é o erro dele ou a mais marcada (modo "tudo"), e se ele acertou com dúvida.
-10. **Export dividido em partes**: a extensão (schema 2) divide o caderno grande em `<caderno> - parte N.md` mais um `<caderno> - índice.md`. Hoje se junta à mão (a parte 1 inteira e, das demais, a partir do primeiro `## Questão`) num arquivo de `entrada/`; o `extrair` poderia aceitar o índice ou a pasta e ler as partes.
+9. **Usar a etiqueta da resposta do aluno**: os extratores descartam `sua resposta — errou` e afins (no Markdown schema 2 ela também está na ficha: `- sua_resposta: A (errou)`, e `- historico:` marca quem errou 2 vezes ou mais). Guardá-la num campo (`respostaAluno`) diria ao subagente se a armadilha é o erro dele ou a mais marcada (modo "tudo"), e se ele acertou com dúvida.
+10. ~~Export dividido em partes~~: resolvido em 2026-11-18; o `extrair` aceita a pasta do export ou o `… - índice.md`.
 
 ## 13. Como continuar (checklist para uma sessão nova)
 
 1. Ler `CLAUDE.md` e este documento.
-2. `npm test` deve dar 177 passando antes de mexer.
+2. `npm test` deve dar 190 passando antes de mexer.
 3. Mudança em script: teste primeiro (TDD), `npm test`, commit `tipo: descrição` em português.
 4. Mudança no prompt: rodar a amostra (`/gerar-cards --amostra …`) e mostrar os cards ao aluno antes de usar no caderno inteiro.
-5. Mudança no formato da extensão (ou "formato não reconhecido" num caderno novo): conferir o caminho dos renderers em `scripts/dev/gerar-fixtures.mjs` (hoje `extensao-tec/extensao-chrome/src/render/`), atualizar `test/fixtures/questoes-sinteticas.json` se preciso, regerar com `node scripts/dev/gerar-fixtures.mjs`, ver o que o `npm test` quebra e ajustar os extratores (TDD).
+5. Mudança no formato da extensão (ou "formato não reconhecido" num caderno novo): conferir o caminho dos renderers em `scripts/dev/gerar-fixtures.mjs` (hoje `extensao-tec/extensao-chrome/src/render/`), atualizar `test/fixtures/questoes-sinteticas.json` se preciso (ela já tem caminho de assunto e imagens salvas), regerar com `node scripts/dev/gerar-fixtures.mjs` (grava também `test/fixtures/partes/`), ver o que o `npm test` quebra e ajustar os extratores (TDD).
 6. Disciplina nova do TEC sem pasta: o `extrair` avisa; acrescentar o apelido em `config/obsidian.json` (lista, se o nome cobre mais de uma pasta) e rodar `extrair --so-lotes`.
 7. Atualizar a seção 11 ou 12 deste documento quando resolver ou criar uma pendência.
 8. `git push` para `origin main` quando o aluno pedir.

@@ -5,9 +5,11 @@ import { htmlParaTexto } from "./html-texto.js";
 // Acima disso (palavras em comum / palavras no total) duas perguntas são a mesma com outras palavras.
 const LIMIAR_PARECIDAS = 0.8;
 
+// htmlParaTexto já tira as tags (menos <b>/<i>) antes de decodificar as entidades; tirar
+// "<…>" depois apagaria o "<" e o ">" que vieram de &lt; e &gt; (C4&lt;&gt;"D" virava C4"D").
 export const textoPlano = (valor) =>
   htmlParaTexto(String(valor ?? "").replace(/<br\s*\/?>/gi, " "))
-    .replace(/<[^>]*>/g, "")
+    .replace(/<\/?[bi]>/g, "")
     .replace(/\s+/g, " ")
     .trim();
 
