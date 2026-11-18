@@ -40,6 +40,10 @@ const sintetico = [
   "",
   "Comentário.",
   "",
+  "> **Lei X**",
+  ">",
+  "> Art. 1º Texto da lei.",
+  "",
   "> ⚠ O comentário do professor contém imagem(ns) omitida(s).",
 ].join("\n");
 
@@ -49,5 +53,5 @@ test("conversão de marcação, imagens e continuação de alternativa", () => {
   assert.equal(q.alternativas[0].texto, "linha um\ncontinuação [imagem]");
   assert.equal(q.alternativas[1].texto, "outra");
   assert.equal(q.imagensOmitidas, 2);
-  assert.equal(q.comentario, "Comentário.");
+  assert.equal(q.comentario, "Comentário.\n\n<b>Lei X</b>\n\nArt. 1º Texto da lei.");
 });

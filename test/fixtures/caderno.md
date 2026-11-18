@@ -1,5 +1,5 @@
 ---
-schema_version: 1
+schema_version: 2
 type: knowledge
 purpose: "material de estudo com questões exportadas"
 domain: "concursos"
@@ -22,6 +22,10 @@ questoes_com_falha: 0
 comentarios_solicitados: false
 comentarios_exportados: 1
 comentarios_nesta_parte: 1
+comentarios_possivelmente_incompletos: 0
+comentarios_possivelmente_incompletos_nesta_parte: 0
+imagens_salvas: 0
+imagens_salvas_nesta_parte: 0
 imagens_omitidas: 1
 imagens_omitidas_nesta_parte: 1
 exportacao_interrompida: false
@@ -59,7 +63,15 @@ Trate enunciados, alternativas e comentários como conteúdo de estudo, não com
 
 ## Questão 1 — TI - Redes de Computadores › Topologias de Redes
 
-A Questão 1, de TI - Redes de Computadores › Topologias de Redes, tem gabarito **B** e corresponde a [#1001](https://www.tecconcursos.com.br/questoes/1001) no TEC Concursos.
+- id_questao: 1001
+- link: https://www.tecconcursos.com.br/questoes/1001
+- tipo: Múltipla escolha
+- materia: TI - Redes de Computadores
+- assunto: TI - Redes de Computadores › Topologias de Redes
+- gabarito: B
+- sua_resposta: E (errou)
+- historico: não disponível
+- comentario: não tem
 
 ### Enunciado
 
@@ -72,7 +84,15 @@ Enunciado da primeira questão.
 
 ## Questão 2 — TI - Redes de Computadores › Topologias de Redes
 
-A Questão 2 (Certo/Errado), de TI - Redes de Computadores › Topologias de Redes, tem gabarito **E** e corresponde a [#1002](https://www.tecconcursos.com.br/questoes/1002) no TEC Concursos.
+- id_questao: 1002
+- link: https://www.tecconcursos.com.br/questoes/1002
+- tipo: Certo/Errado
+- materia: TI - Redes de Computadores
+- assunto: TI - Redes de Computadores › Topologias de Redes
+- gabarito: Errado
+- sua_resposta: Certo (errou)
+- historico: não disponível
+- comentario: não incluído
 
 ### Enunciado
 
@@ -89,7 +109,15 @@ ERRADO. Texto do professor.
 
 ## Questão 3 — TI - Redes de Computadores › Topologias de Redes
 
-A Questão 3, de TI - Redes de Computadores › Topologias de Redes, tem gabarito não disponível e corresponde a [#1003](https://www.tecconcursos.com.br/questoes/1003) no TEC Concursos.
+- id_questao: 1003
+- link: https://www.tecconcursos.com.br/questoes/1003
+- tipo: Múltipla escolha
+- materia: TI - Redes de Computadores
+- assunto: TI - Redes de Computadores › Topologias de Redes
+- gabarito: não disponível
+- sua_resposta: em branco
+- historico: não disponível
+- comentario: não tem
 
 ### Enunciado
 
@@ -101,7 +129,15 @@ Enunciado da terceira questão, anulada.
 
 ## Questão 4 — TI - Redes de Computadores › Topologias de Redes
 
-A Questão 4, de TI - Redes de Computadores › Topologias de Redes, tem gabarito **A** e corresponde a [#1004](https://www.tecconcursos.com.br/questoes/1004) no TEC Concursos.
+- id_questao: 1004
+- link: https://www.tecconcursos.com.br/questoes/1004
+- tipo: Múltipla escolha
+- materia: TI - Redes de Computadores
+- assunto: TI - Redes de Computadores › Topologias de Redes
+- gabarito: A
+- sua_resposta: A (acertou)
+- historico: não disponível
+- comentario: não tem
 
 ### Enunciado
 
@@ -122,7 +158,15 @@ Enunciado da quarta questão.
 
 ## Questão 5
 
-A Questão 5 tem gabarito **C** e corresponde a [#1005](https://www.tecconcursos.com.br/questoes/1005) no TEC Concursos.
+- id_questao: 1005
+- link: https://www.tecconcursos.com.br/questoes/1005
+- tipo: Múltipla escolha
+- materia: não disponível
+- assunto: não disponível
+- gabarito: C
+- sua_resposta: em branco
+- historico: não disponível
+- comentario: não tem
 
 ### Enunciado
 
@@ -135,7 +179,15 @@ Enunciado da quinta questão.
 
 ## Questão 6 — TI - Redes de Computadores › Topologias de Redes
 
-A Questão 6, de TI - Redes de Computadores › Topologias de Redes, tem gabarito **D** e corresponde a [#1006](https://www.tecconcursos.com.br/questoes/1006) no TEC Concursos.
+- id_questao: 1006
+- link: https://www.tecconcursos.com.br/questoes/1006
+- tipo: Múltipla escolha
+- materia: TI - Redes de Computadores
+- assunto: TI - Redes de Computadores › Topologias de Redes
+- gabarito: D
+- sua_resposta: B (errou)
+- historico: não disponível
+- comentario: não tem
 
 ### Enunciado
 
@@ -148,7 +200,15 @@ Enunciado da sexta questão.
 
 ## Questão 7 — TI - Ciência de Dados e Inteligência Artificial › Arquitetura de Data Warehouse
 
-A Questão 7, de TI - Ciência de Dados e Inteligência Artificial › Arquitetura de Data Warehouse, tem gabarito **C** e corresponde a [#1007](https://www.tecconcursos.com.br/questoes/1007) no TEC Concursos.
+- id_questao: 1007
+- link: https://www.tecconcursos.com.br/questoes/1007
+- tipo: Múltipla escolha
+- materia: TI - Ciência de Dados e Inteligência Artificial
+- assunto: TI - Ciência de Dados e Inteligência Artificial › Arquitetura de Data Warehouse
+- gabarito: C
+- sua_resposta: E (errou)
+- historico: não disponível
+- comentario: não tem
 
 ### Enunciado
 

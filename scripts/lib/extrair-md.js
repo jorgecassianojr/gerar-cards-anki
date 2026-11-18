@@ -6,6 +6,9 @@ import { tipoPorAlternativas } from "./tipo-questao.js";
 const TITULO_QUESTAO = /^## Questão (\d+)(?: — (.*))?$/;
 const TITULO_SECAO = /^### (Enunciado|Alternativas|Comentário do professor)\b.*$/;
 const LINK_QUESTAO = /\[#(\d+)\]\(([^)\s]*)\)/;
+// schema_version 2 da extensão: ficha de dados em lista no lugar da frase de cabeçalho.
+const FICHA_ID = /^- id_questao: (\d+)\s*$/m;
+const FICHA_LINK = /^- link: (\S+)\s*$/m;
 const GABARITO_FRASE = /tem gabarito \*\*([A-Z])\*\*/;
 const ITEM_ALTERNATIVA = /^- \*\*([A-Z])\)\*\*\s?(.*)$/;
 // Depois da tag pode vir a etiqueta da resposta do aluno: " — sua resposta — errou".
@@ -64,7 +67,8 @@ function converterEnfase(texto) {
 
 /** Markdown da extensão -> texto simples, mantendo apenas <b>/<i> e tabelas com TAB. */
 function mdParaTexto(linhas) {
-  const semAvisos = linhas.filter((l) => !l.startsWith(">"));
+  // `> ⚠ …` é aviso da extensão e sai; as demais citações (artigos de lei) ficam, sem o `>`.
+  const semAvisos = linhas.filter((l) => !/^>\s*⚠/.test(l)).map((l) => l.replace(/^>\s?/, ""));
   const texto = converterTabelas(semAvisos).join("\n").replace(MARCADOR_IMAGEM, "[imagem]");
   return converterEnfase(texto)
     .split("\n")
@@ -89,9 +93,9 @@ function lerCabecalho(titulo, linhasCabecalho) {
   const link = frase.match(LINK_QUESTAO);
   const [disciplina, assunto] = tema ? tema.split(" › ").map((p) => p.trim()) : [];
   return {
-    id: link?.[1] ?? null,
+    id: link?.[1] ?? frase.match(FICHA_ID)?.[1] ?? null,
     numero: Number(numero),
-    link: link?.[2] ?? null,
+    link: link?.[2] ?? frase.match(FICHA_LINK)?.[1] ?? null,
     disciplina: disciplina || null,
     assunto: assunto || null,
     gabaritoFrase: frase.match(GABARITO_FRASE)?.[1] ?? null,

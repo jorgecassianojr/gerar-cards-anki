@@ -291,6 +291,7 @@ Divergências pontuais da spec original: o caderno real tem 68 comentários (a s
     - Pastas do Obsidian: o subagente deduzia a pasta pelo nome da disciplina e, sem chave igual, pulava a consulta calada (Constitucional "(CF/1988 e Doutrina)", Economia "e Finanças Públicas"…). Agora o `extrair` resolve `pastasObsidian` e avisa quando falta; disciplina larga do TEC aponta para uma lista de pastas; o subagente relata as notas usadas.
     - Formato novo da extensão: atributos nas divs e etiqueta da resposta do aluno; o gerador de fixtures apontava para o caminho antigo da extensão, então os testes não viram a mudança.
     - Baralho pedido pelo aluno no próprio comando ("Baralho CASP", "Baralho NF-e ECD"): `montar --baralho` também serve ao arquivo final.
+12. **2026-11-18, Markdown `schema_version: 2` da extensão** (Reforma Tributária, TI - Ciência de Dados): o id e o link vêm numa ficha em lista (`- id_questao:`, `- link:`) no lugar da frase do cabeçalho, e as citações de lei em `>` passaram a ficar no comentário (só o aviso `> ⚠` sai). O export grande vem dividido em `parte N` mais um `índice`, com a numeração das questões contínua; as partes foram juntadas à mão num arquivo de `entrada/` (ideia 10 da seção 12).
 
 Histórico em `git log`.
 
@@ -310,7 +311,7 @@ Da revisão final, deixadas para depois (não bloqueiam o uso):
 Menores registrados nas revisões por tarefa (podem ficar):
 
 - `htmlParaTexto` some com `<` literal não escapado; regex com custo quadrático em entrada patológica; tabelas aninhadas achatadas.
-- `extrair-md` descarta qualquer blockquote (não só `> ⚠`); continuação de alternativa iniciada por `- ` é descartada.
+- `extrair-md`: continuação de alternativa iniciada por `- ` é descartada. (O descarte de qualquer blockquote foi corrigido em 2026-11-18: só `> ⚠` sai.)
 - `<b>Certo</b>` como texto de alternativa faria a questão cair em `multipla`.
 - `invocar` trata HTTP 500 ou resposta não-JSON como "Anki fechado" e não tem timeout (`AbortSignal.timeout` é barato); Anki fechando no meio do `ja-no-anki` dá stack trace com código 1.
 - Validador: `?<br>` no fim de uma aberta dá falso positivo; `<br >` é rejeitado embora a conversão aceite.
@@ -331,6 +332,7 @@ Em ordem sugerida:
 7. **Importação opcional pelo AnkiConnect** (`addNotes` com `allowDuplicate: false`), só se o aluno pedir: hoje é proibido por regra do projeto.
 8. **Teste ponta a ponta** com cards gerados fixos (sem LLM): extrair → validar → montar sobre o caderno de fixture, comparando o TXT com um arquivo esperado.
 9. **Usar a etiqueta da resposta do aluno**: os extratores descartam `sua resposta — errou` e afins. Guardá-la num campo (`respostaAluno`) diria ao subagente se a armadilha é o erro dele ou a mais marcada (modo "tudo"), e se ele acertou com dúvida.
+10. **Export dividido em partes**: a extensão (schema 2) divide o caderno grande em `<caderno> - parte N.md` mais um `<caderno> - índice.md`. Hoje se junta à mão (a parte 1 inteira e, das demais, a partir do primeiro `## Questão`) num arquivo de `entrada/`; o `extrair` poderia aceitar o índice ou a pasta e ler as partes.
 
 ## 13. Como continuar (checklist para uma sessão nova)
 
