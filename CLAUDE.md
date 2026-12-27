@@ -18,7 +18,7 @@ Projeto de um aluno de concursos de auditor fiscal. Transforma um caderno de que
 
 ## Regras do projeto
 
-- Só Node 26, sem npm: nada de dependências nem `npm install`. Testes com `npm test` (`node --test`); hoje 196 passando.
+- Só Node 26, sem npm: nada de dependências nem `npm install`. Testes com `npm test` (`node --test`).
 - TDD para mudança de comportamento; commits `tipo: descrição` em português.
 - O cofre do Obsidian é somente leitura: nunca criar, editar, mover nem apagar nada nele.
 - Em todo caderno, consultar o cofre é obrigatório: sem cofre (`cofre do Obsidian não encontrado`, código 2 no `extrair`, ou um subagente que não o acha), pergunte ao aluno e nunca prossiga sem ele, nem ofereça prosseguir.

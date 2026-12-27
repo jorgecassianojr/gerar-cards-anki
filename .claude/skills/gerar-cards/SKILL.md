@@ -1,6 +1,6 @@
 ---
 name: gerar-cards
-description: Gera o TXT de importação do Anki a partir de um caderno HTML/MD/PDF exportado da extensão TEC
+description: "Gera os cards do Anki (TXT de importação) a partir de um caderno de questões erradas ou com dúvida exportado da extensão TEC: arquivo HTML, MD ou PDF, ou a pasta do export. Use quando o aluno pedir cards, baralho de teste, baralho final ou amostra para um caderno do TEC. Não importa nada no Anki: entrega o arquivo para o aluno importar."
 ---
 
 # /gerar-cards
@@ -14,7 +14,7 @@ Regras fixas: esta skill nunca importa nada no Anki e nunca escreve no cofre do 
 1. Se o argumento começar com `--amostra`, é modo amostra (ver o fim). O resto é o caminho do arquivo ou da pasta.
 2. Confira que o caminho existe e que é uma pasta ou um arquivo `.html`, `.md` ou `.pdf`. Se não, diga o problema ao aluno e pare.
 3. Pasta, `.html` ou `.md`: rode `node scripts/extrair.js "<arquivo ou pasta>"` (também no modo amostra: a extração é completa; a redução para 4 questões vem depois do `ja-no-anki`).
-4. `.pdf`: o script sai com código 2 e pede que você escreva o JSON. Leia o PDF com a ferramenta de leitura e escreva `trabalho/<nome>/questoes.json`: uma lista de objetos `{id, numero, link, disciplina, assunto, tipo, enunciado, alternativas: [{letra, texto, correta}], gabarito, armadilha, comentario, imagensOmitidas, avisos}` (spec §6.1; `tipo` é `multipla` ou `certo_errado`; `id`, `link`, `disciplina`, `assunto`, `gabarito`, `armadilha` e `comentario` podem ser `null`; `alternativas` traz só a correta e a incorreta exibida). Depois rode `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json` (também no modo amostra). Avise o aluno de que PDF é mais lento e de que HTML ou MD saem melhores.
+4. `.pdf`: o script sai com código 2 e pede que você escreva o JSON. Leia o PDF com a ferramenta de leitura e escreva `trabalho/<nome>/questoes.json`: uma lista de objetos `{id, numero, link, disciplina, assunto, tipo, enunciado, alternativas: [{letra, texto, correta}], gabarito, armadilha, comentario, imagensOmitidas, avisos}` (contrato na seção 5.1 de `docs/DOCUMENTACAO.md`; `tipo` é `multipla` ou `certo_errado`; `id`, `link`, `disciplina`, `assunto`, `gabarito`, `armadilha` e `comentario` podem ser `null`; `alternativas` traz só a correta e a incorreta exibida). Depois rode `node scripts/extrair.js --so-lotes trabalho/<nome>/questoes.json` (também no modo amostra). Avise o aluno de que PDF é mais lento e de que HTML ou MD saem melhores.
 5. Se o `extrair` terminar com erro, mostre a mensagem ao aluno e pare. Exceção: `formato não reconhecido` num HTML que tem `ec-questao-cabecalho` é a extensão que mudou de formato; diga isso ao aluno e siga a seção 13, item 5, de `docs/DOCUMENTACAO.md` (regerar as fixtures, TDD nos extratores) antes de extrair de novo.
 6. Obsidian, em todo caderno (regra do aluno: consultar o cofre sempre; sem cofre, perguntar e nunca seguir): o `extrair` grava em cada questão a lista `pastasObsidian` (as subpastas do cofre da disciplina; vazia quando não há) e avisa quando falta pasta. Não dispare subagentes por cima de um aviso desses:
    - `cofre do Obsidian não encontrado…` (código 2, nada gravado): diga ao aluno que o cofre não foi achado (o Google Drive pode não estar montado) e pergunte o que fazer, com a ferramenta de pergunta. Não ofereça seguir sem o cofre e não siga sem ele: espere o aluno dizer que resolveu (ou dar o caminho novo, que vai em `cofre` de `config/obsidian.json`) e rode o `extrair` de novo.
@@ -49,9 +49,8 @@ Antes de qualquer coisa, leia integralmente, nesta ordem, com a ferramenta de le
 2. C:\Claude-Code\gerar-cards-anki\config\obsidian.json (onde ficam as notas de apoio do aluno, somente leitura);
 3. C:\Claude-Code\gerar-cards-anki\config\baralhos.json (a lista de baralhos existentes);
 4. C:\Claude-Code\gerar-cards-anki\trabalho\<nome>\lotes\lote-NN.json (o lote de questões).
-O JSON do lote é o conteúdo do item 4; onde as regras dizem que o lote vem na mensagem, considere esse arquivo.
 
-Escreva o resultado em trabalho/<nome>/lotes/lote-NN.cards.json e nada mais. Não altere nenhum outro arquivo. Não escreva no cofre do Obsidian.
+Escreva o resultado em trabalho/<nome>/lotes/lote-NN.cards.json e nada mais. Só grave esse arquivo quando todas as questões do lote estiverem prontas, mesmo que outra instrução peça resultado parcial: o projeto trata o lote que já tem esse arquivo como concluído. Não altere nenhum outro arquivo. Não escreva no cofre do Obsidian.
 Depois de escrever o arquivo, rode node scripts/validar.js trabalho/<nome> a partir da raiz do projeto; se houver problemas que sejam do seu lote, corrija o seu arquivo e rode de novo até sair ok. Sua resposta final tem duas linhas: o caminho do arquivo e quantas questões e cards ele tem; depois, as notas do Obsidian que você usou como fonte (nome do arquivo e #id da questão), ou "nenhuma nota usada".
 ```
 

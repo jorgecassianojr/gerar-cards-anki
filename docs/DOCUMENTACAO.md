@@ -1,6 +1,6 @@
 # gerar-cards-anki — documentação do projeto
 
-Estado em 2026-11-18, `main`, 190 testes passando (Markdown `schema_version: 2` da extensão, com imagens e partes, seção 10 item 12).
+Estado em 2026-12-27, `main` (Markdown `schema_version: 2` da extensão, com imagens e partes, seção 10 item 12).
 Repositório: https://github.com/jorgecassianojr/gerar-cards-anki
 
 Este documento registra o que o projeto faz, como foi construído, por que cada decisão foi tomada, o que está pendente e como continuar. É a referência para retomar o trabalho. O desenho original está em `docs/superpowers/specs/2026-10-22-gerar-cards-anki-design.md` e o plano em `docs/superpowers/plans/2026-10-22-gerar-cards-anki.md`; onde o código divergiu deles, vale o que está aqui (ver seção 9).
@@ -80,7 +80,7 @@ scripts/dev/gerar-fixtures.mjs       regera as fixtures a partir dos renderers d
 test/*.test.js                       node --test
 test/fixtures/                       caderno.html, caderno.md, partes/ (export dividido, com índice e imagens/), questoes-sinteticas.json, baralhos.json
 entrada/ trabalho/ saida/            fora do git (só .gitkeep)
-docs/                                este documento, a spec e o plano
+docs/                                este documento, a spec, o plano e registros/ (o que mudou em cada revisão, com como desfazer)
 ```
 
 ## 5. Contratos de dados
@@ -307,6 +307,8 @@ Divergências pontuais da spec original: o caderno real tem 68 comentários (a s
     - As fixtures passaram a ter caminho de assunto, imagens salvas e um export dividido (`test/fixtures/partes/`), gerados pelos renderers da extensão.
 13. **2026-11-18, baralho novo só com o aluno** (TI - Desenvolvimento de Sistemas): 4 questões de BPM vinham com a disciplina "Administração Geral e Pública", sem baralho no Anki, e o `montar` criaria esse baralho. O aluno as pôs em TI e pediu para ser perguntado antes de qualquer baralho novo: o `montar` para (código 2) e aceita `--destino`.
 
+14. **2026-12-27, revisão das instruções**: `CLAUDE.md` e skill sem dado vencido, subagente só grava o `.cards.json` com o lote inteiro pronto (lote com esse arquivo conta como concluído), e limpeza de `saida/` e `trabalho/`. Item a item, com como desfazer: `docs/registros/2026-12-27-auditoria-instrucoes.md`.
+
 Histórico em `git log`.
 
 ## 11. Pendências conhecidas
@@ -352,7 +354,7 @@ Em ordem sugerida:
 ## 13. Como continuar (checklist para uma sessão nova)
 
 1. Ler `CLAUDE.md` e este documento.
-2. `npm test` deve dar 190 passando antes de mexer.
+2. `npm test` deve passar inteiro antes de mexer.
 3. Mudança em script: teste primeiro (TDD), `npm test`, commit `tipo: descrição` em português.
 4. Mudança no prompt: rodar a amostra (`/gerar-cards --amostra …`) e mostrar os cards ao aluno antes de usar no caderno inteiro.
 5. Mudança no formato da extensão (ou "formato não reconhecido" num caderno novo): conferir o caminho dos renderers em `scripts/dev/gerar-fixtures.mjs` (hoje `extensao-tec/extensao-chrome/src/render/`), atualizar `test/fixtures/questoes-sinteticas.json` se preciso (ela já tem caminho de assunto e imagens salvas), regerar com `node scripts/dev/gerar-fixtures.mjs` (grava também `test/fixtures/partes/`), ver o que o `npm test` quebra e ajustar os extratores (TDD).
